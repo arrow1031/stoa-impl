@@ -1,0 +1,32 @@
+# 三载体一致性矩阵（verify/carrier_matrix.py 生成）
+
+生成时间：2026-11-20 12:35:27
+
+| 载体 | 套件 | 结论 | 退出码 | 细节 |
+| :-- | :-- | :-- | :-- | :-- |
+| 宿主 x86_64 (Windows) | 40 | 通过 | 0 | 3285 项检查 / 0 项失败（AC 标记 11 个，520 行，md5=3e55c1e3a9c6） |
+| 宿主 x86_64 (Windows) | 05 | 通过 | 0 | FAIL 行 0，见 OK 行，md5=91837e2cd747 |
+| 宿主 x86_64 (Windows) | wm | 通过 | 0 | ring done=20000/20000 viol=0 fail=0 | SB=0/4000 | NEG viol=0 | POS viol=0 | mode=release/acquire |
+| Linux x86_64 客机 | 40 | 通过 | 0 | 3285 项检查 / 0 项失败（AC 标记 11 个，520 行，md5=3e55c1e3a9c6） |
+| Linux x86_64 客机 | 05 | 通过 | 0 | FAIL 行 0，见 OK 行，md5=91837e2cd747 |
+| Linux x86_64 客机 | wm | 通过 | 0 | ring done=20000/20000 viol=0 fail=0 | SB=23/4000 | NEG viol=0 | POS viol=0 | mode=release/acquire |
+| Linux x86_64 客机 | wmr | 通过 | 0 | ring done=20000/20000 viol=0 fail=0 | SB=632/4000 | NEG viol=0 | POS viol=0 | mode=RELAXED-对照趟 |
+| Linux aarch64 客机（弱内存序） | 40 | 通过 | 0 | 3285 项检查 / 0 项失败（AC 标记 11 个，520 行，md5=3e55c1e3a9c6） |
+| Linux aarch64 客机（弱内存序） | 05 | 通过 | 0 | FAIL 行 0，见 OK 行，md5=91837e2cd747 |
+| Linux aarch64 客机（弱内存序） | wm | 通过 | 0 | ring done=20000/20000 viol=0 fail=0 | SB=0/4000 | NEG viol=0 | POS viol=0 | mode=release/acquire |
+| Linux aarch64 客机（弱内存序） | wmr | 通过 | 0 | ring done=20000/20000 viol=0 fail=0 | SB=0/4000 | NEG viol=0 | POS viol=0 | mode=RELAXED-对照趟 |
+
+## 一致性结论
+
+- `40`：**一致**（A=通过、B=通过、C=通过）
+- `05`：**一致**（A=通过、B=通过、C=通过）
+- `wm`：**一致**（A=通过、B=通过、C=通过）
+- `wmr`：**一致**（B=通过、C=通过）
+
+总判定：**三载体结论一致**
+
+## 载体运行事实
+
+- `A` 宿主 x86_64 (Windows)：accel=None QEMU 退出码=None error=None
+- `B` Linux x86_64 客机：accel=whpx QEMU 退出码=0 error=None，客机 $(uname/4 核/Alpine $(cat，QEMU：-accel whpx -machine q35 -m 2048 -smp 4
+- `C` Linux aarch64 客机（弱内存序）：accel=tcg（QEMU 默认，未传 -accel） QEMU 退出码=0 error=None，客机 $(uname/4 核/Alpine $(cat，QEMU：-M virt -cpu cortex-a72 -smp 4 -m 1024

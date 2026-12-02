@@ -1,0 +1,84 @@
+# ============================================================================
+# 「公开头函数 · 仅包内引用」内部面**债务台账**（header_surface.py 判据 C）
+# 格式（与 api-coverage 同口径，具名白名单）：
+#   符号  # owner=<包> | 类别=<机械类别> | 时点=<何时清> | 声明=<file:line>
+# 纪律：**登记 ≠ 已接上**。本表是债务台账 —— 只要还有一行未接线/未判长期内部面，判据 C 就**红**。
+# 清账两条路：① 补真实跨包消费者 ⇒ 删这一行；② 确属内部面 ⇒ owner 把「时点」改成「长期内部面」并写理由。
+# 生成：python verify/gen_surface_owners.py（owner/类别/时点 机械生成；理由由 owner 补）
+# ============================================================================
+stfs_b0_driver_start  # owner=B0-EFI只读驱动 | 类别=仅包内调用 | 时点=待定（接线即删行） | 声明=B0-EFI只读驱动/stfs_efi.h:513
+stfs_b0_driver_stop  # owner=B0-EFI只读驱动 | 类别=仅包内调用 | 时点=待定（接线即删行） | 声明=B0-EFI只读驱动/stfs_efi.h:515
+stfs_b0_driver_supported  # owner=B0-EFI只读驱动 | 类别=仅包内调用 | 时点=待定（接线即删行） | 声明=B0-EFI只读驱动/stfs_efi.h:511
+stfs_b0_file_close  # owner=B0-EFI只读驱动 | 类别=仅包内调用 | 时点=待定（接线即删行） | 声明=B0-EFI只读驱动/stfs_efi.h:402
+stfs_b0_file_delete  # owner=B0-EFI只读驱动 | 类别=仅包内调用 | 时点=待定（接线即删行） | 声明=B0-EFI只读驱动/stfs_efi.h:403
+stfs_b0_file_flush  # owner=B0-EFI只读驱动 | 类别=仅包内调用 | 时点=待定（接线即删行） | 声明=B0-EFI只读驱动/stfs_efi.h:415
+stfs_b0_file_flush_ex  # owner=B0-EFI只读驱动 | 类别=仅包内调用 | 时点=待定（接线即删行） | 声明=B0-EFI只读驱动/stfs_efi.h:422
+stfs_b0_file_get_info  # owner=B0-EFI只读驱动 | 类别=仅包内调用 | 时点=待定（接线即删行） | 声明=B0-EFI只读驱动/stfs_efi.h:411
+stfs_b0_file_get_position  # owner=B0-EFI只读驱动 | 类别=仅包内调用 | 时点=待定（接线即删行） | 声明=B0-EFI只读驱动/stfs_efi.h:408
+stfs_b0_file_open  # owner=B0-EFI只读驱动 | 类别=仅包内调用 | 时点=待定（接线即删行） | 声明=B0-EFI只读驱动/stfs_efi.h:399
+stfs_b0_file_open_ex  # owner=B0-EFI只读驱动 | 类别=仅包内调用 | 时点=待定（接线即删行） | 声明=B0-EFI只读驱动/stfs_efi.h:416
+stfs_b0_file_read  # owner=B0-EFI只读驱动 | 类别=仅包内调用 | 时点=待定（接线即删行） | 声明=B0-EFI只读驱动/stfs_efi.h:404
+stfs_b0_file_read_ex  # owner=B0-EFI只读驱动 | 类别=仅包内调用 | 时点=待定（接线即删行） | 声明=B0-EFI只读驱动/stfs_efi.h:420
+stfs_b0_file_set_info  # owner=B0-EFI只读驱动 | 类别=仅包内调用 | 时点=待定（接线即删行） | 声明=B0-EFI只读驱动/stfs_efi.h:413
+stfs_b0_file_set_position  # owner=B0-EFI只读驱动 | 类别=仅包内调用 | 时点=待定（接线即删行） | 声明=B0-EFI只读驱动/stfs_efi.h:410
+stfs_b0_file_write  # owner=B0-EFI只读驱动 | 类别=仅包内调用 | 时点=待定（接线即删行） | 声明=B0-EFI只读驱动/stfs_efi.h:406
+stfs_b0_file_write_ex  # owner=B0-EFI只读驱动 | 类别=仅包内调用 | 时点=待定（接线即删行） | 声明=B0-EFI只读驱动/stfs_efi.h:421
+stfs_b0_info_boot_handover  # owner=B0-EFI只读驱动 | 类别=仅包内调用 | 时点=待定（接线即删行） | 声明=B0-EFI只读驱动/stfs_efi.h:445
+stfs_b0_sfsp_open_volume  # owner=B0-EFI只读驱动 | 类别=仅包内调用 | 时点=待定（接线即删行） | 声明=B0-EFI只读驱动/stfs_efi.h:397
+stfs_delayed_release  # owner=70-文件块与分配 | 类别=仅包内调用 | 时点=长期内部面 | 理由=70-B 冻结的公开面（FREEZE §7.6.4 明写 ABI 与行为一字不动），且是 DELAYED->FREE 的唯一实现点 ⇒ 挪走等于改冻结面 | 声明=70-文件块与分配/stfs_block_alloc.h:334
+stfs_ea_cap_report  # owner=05-API装配层 | 类别=仅包内调用 | 时点=长期内部面 | 理由=长期内部面 —— 包内构建块：library_info.impl_caps 由它取（生产消费者就是 library_info 本身，在包内）；导出只为让测试直接验能力位。它不是对外契约（对外契约是 library_info），删掉导出会让 C5 能力位无法直测。 | 声明=05-API装配层/stfs_api_assembly.h:27
+stfs_ea_footprint_encode  # owner=05-API装配层 | 类别=仅包内调用 | 时点=长期内部面 | 理由=长期内部面 —— 包内构建块：B10 脚印落地面桥（footprint_sink.c）的编码器，桥与直测共用同一实现。跨包消费者（50 的 sink 契约）走桥，不直接调它；导出它正是为了让桥的编码/解码无损可判。 | 声明=05-API装配层/stfs_api_assembly.h:144
+stfs_ea_host_alloc_install  # owner=05-API装配层 | 类别=仅包内调用 | 时点=长期内部面 | 理由=长期内部面 —— 包内构建块，导出**专门为了可直测**：C5 的四条 fail-closed（缺 alloc/缺 free/struct_size 不足/尺寸不足）+「被拒 ⇒ 一个字节都不写」必须能直接打这个入口，否则只能经 volume_open 间接验、错误码指向会漂。 | 声明=05-API装配层/stfs_api_assembly.h:35
+stfs_ea_host_open  # owner=05-API装配层 | 类别=仅包内调用 | 时点=长期内部面 | 理由=长期内部面 —— E5「生产取表者」夹具：生产路径走 stfs_query_interface；这个入口的存在意义就是让「信封派发到真实表成员」这条判据可判（取表 → 用表两步都经它）。 | 声明=05-API装配层/stfs_api_assembly.h:80
+stfs_journal_zone_table_verify  # owner=50-日志体系与恢复 | 类别=仅包内调用 | 时点=长期内部面 | 理由=长期内部面 —— 它是「几何划分表合法」这条**契约的唯一可执行表述**（连续/从 0 起/非空/不溢出 四条判据只此一处）。这条契约是**共享的**：30 是划分的所有者（stfs_st_zone_plan 产出），50 是消费者（登记前必须拒非法表）。挪进内部头 ⇒ 自己算划分的宿主（驱动/水泥挂载）只能各自复刻这四条（第二份口径），而「几何自洽」正是挂载要问的那一问。且这一问**已在路径上**（recover_shard.c:278 的 region_set_from_geometry 被 tools/stfs_use.c:4335 与 B0 的 tools/vm/uefi_journal.c:1945/1957 调用，含「几何压住元数据 ⇒ 入口必须报错且表不动」的负对照）⇒ 判长期不是因为没人用，是因为这条契约必须有公开的可验证入口 | 声明=50-日志体系与恢复/journal.h:1382
+stfs_meta_checkpoint_decision  # owner=40-元数据引擎 | 类别=仅包内调用 | 时点=长期内部面 | 理由=**判定面**（日志量核算 → 要不要检查点），**不执行**（执行在包 50，meta.h:1876 契约原文）。挪走会断两条：① fs-api-design/stfs.h 里唯一相近的成员 checkpoint（stfs.h:2536）是「**现在就做**」——05 的 ea_checkpoint 只转调 50 的 stfs_journal_checkpoint_begin/step（05-API装配层/assembly.c:921 定义、:949 begin、:955 step），把判定塞进它等于把「要不要做」和「现在就做」混成一个语义 ⇒ 那是 API 语义变更，须裁定，不该由 40 私自接；② meta_internal.h 对 05 是禁区（全仓跨包生产代码 include 次数 = 0，只有 D0 的负对照合成串；D0 AC-D0.23 明列禁区）⇒ 判定面要留给调度方（驱动空闲批次）就只能留在公开头。 | 声明=40-元数据引擎/meta.h:1877
+stfs_meta_recycle_effective  # owner=40-元数据引擎 | 类别=仅包内调用 | 时点=长期内部面 | 理由=**回收站生效值的唯一解析点**（struct_size == 0 ⇒ 开启 + 30 天，meta.h:1994 契约），不是纯 setter 的镜像：40 的 dir_remove 四条生产路径（dir.c:1085/1423/1678/1867）经它决定「打 TOMB 还是进回收站」⇒ 它同时是**行为差异的解释面**：05 的 rm 适配器要如实回报「为什么这次 rm 没当场丢名字」，只能问它。挪走会断：stfs.h 无 recycle 成员（全文件 0 命中）⇒ 没有 API 槽位可接；meta_internal.h 对 05 禁区（跨包生产 include = 0）⇒ 挪进内部头等于让上层永远无法解释 rm 的行为差异。 | 声明=40-元数据引擎/meta.h:1995
+stfs_meta_stats  # owner=40-元数据引擎 | 类别=仅包内调用 | 时点=长期内部面 | 理由=**观测计数**（stfs_meta_stats_t，如 clusters_freed_uncooled = 绕过 B10 冷却直落释放的次数）—— 它是「降级/旁路是否真的发生」的唯一**机器可读**证据。挪走会断：stfs.h 的 ops 表**没有 stats 成员**（全文件仅命中 checkpoint_cluster 等无关词，0 个成员）⇒ 无 API 槽位可接；取用方是 tools（8 个文件直接 include meta.h 调实现面，见 handoff-2026-11-11/blocks/lib-40.md:248）与 05 的诊断输出，两者都**只允许 include 公开头**（meta_internal.h 跨包生产 include = 0）⇒ 挪进内部头 = 断通道。 | 声明=40-元数据引擎/meta.h:1845
+stfs_meta_tree_pending  # owner=40-元数据引擎 | 类别=仅包内调用 | 时点=长期内部面 | 理由=裁定 1 的**调度方查询面**（「还有几棵子树被标记但未蒸发完」，meta.h:2071 契约原文）。不能挪：stfs_progress_t（stfs.h:1413-1423）**没有** pending_roots 字段，而 tree_percolate 的 out->pending_roots 只在**单次调用内**有效 ⇒ 调度方必须能**独立问一次**，这个查询在 API 面上无处安放。取用通道：驱动侧已按「零包内头」收口（windows-driver/stfs_win.c:118 起不再 include meta.h）⇒ 只能经 05 的公开面，而 05 只 include 公开头（05 生产代码唯一 include 点是 assembly.c:20（另 3 个测试文件），meta_internal.h 在 05 全包 0 命中）⇒ 必须留 meta.h。**2026-11-13 重新评估（维护者 指出的边界条件）**：调度器 stfs_meta_tree_penetrate_schedule() 已建起来（dir.c，本批）并**真的调用它** ⇒ 它现在有**真实生产消费者**（不再只有测试；用例 test_tree_penetrate_schedule）；调度方（驱动/05）问的是**调度器**而不是它本身 ⇒ 它仍是包内实现面，判长期内部面成立、且理由比之前更硬。 | 声明=40-元数据引擎/meta.h:2072
+stfs_meta_tree_percolate  # owner=40-元数据引擎 | 类别=仅包内调用 | 时点=长期内部面 | 理由=**渗透工人**（裁定 §1 的 ②）：本轮有界预算内向下渗透 + 整块蒸发，进度**不落盘**（幂等：重入时重扫被标记的根、跳过已回收条目，无游标可损坏）。2026-11-13 起它不再是「零消费者」：40 的调度器 stfs_meta_tree_penetrate_schedule()（dir.c）在生产路径上调用它 ⇒ 归 C 类。挪走会断：调度方（驱动/05 的空闲回路）只认**调度器**（调度器负责盘上留痕与批次号），不直接调工人；而 05 只 include 公开头、meta_internal.h 跨包生产 include = 0 ⇒ 只能留 meta.h；stfs.h 的 ops 表无对应成员 ⇒ 不是对外 ABI。 | 声明=40-元数据引擎/meta.h:2068
+stfs_meta_txn_stage_write  # owner=40-元数据引擎 | 类别=仅包内调用 | 时点=长期内部面 | 理由=不能挪：50 的测试直接调它，而 50 明确不允许 include meta_internal.h（跨包测试契约）⇒ 必须留在 meta.h；它不是对外 API，但可见性被这条契约钉住 | 声明=40-元数据引擎/meta.h:1878
+stfs_meta_ledger_repair  # owner=40-元数据引擎 | 类别=仅包内调用 | 时点=长期内部面 | 理由=**降级链的回归入口**（用受信副本重写目标副本；主/副皆可）。2026-11-13 起它有**真实生产调用者**：挂载路径在「两份不同代」时自动修副副本（ledger.c 5c 段；前置条件=可写挂载 + 主可信 + 非视图挂载），修成功才把 status.copies_differ 清 0。挪走会断两条：① 显式修复**主**副本是运维动作（fs_check/tools 那条路），而 05/tools 只允许 include 公开头，meta_internal.h 跨包生产 include = 0（D0 AC-D0.23 明列禁区）⇒ 挪进内部头 = 上层再也不能修主副本；② stfs.h 的 ops 表没有 ledger_repair 成员（全文件 0 命中）⇒ 它不是对外 ABI，留在公开实现面不会漂进契约。 | 声明=40-元数据引擎/meta.h:1861
+stfs_meta_volume_status  # owner=40-元数据引擎 | 类别=仅包内调用 | 时点=长期内部面 | 理由=40 的**运行时状态快照**（bitmap_trusted 每次读都重问 30、租约 epoch、recycle 生效值），与持久事实分离。不能挪：fs-api-design/stfs.h 全文件 **0 命中** bitmap_trusted / needs_rescan / recycle，stfs_volume_info_t（stfs.h:1117-1148）只装持久事实 ⇒ 这些运行时事实**在 API 面上没有槽位**，唯一取用通道是本仓的**实现面** meta.h（实测被其它包 include 16 次，verify/T19-生产消费者普查.md:121）；而 meta_internal.h 对 05/tools 是禁区（跨包生产 include = 0，D0 AC-D0.23 明列）⇒ 挪进内部头 = 上层永久拿不到「位图可信/租约」，换不到任何 API 契约收益。 | 声明=40-元数据引擎/meta.h:1646
+stfs_prog_ext_is_program  # owner=90-程序文件夹优化 | 类别=仅包内调用 | 时点=长期内部面 | 理由=长期内部面：检测原语（扩展名 / PE 头 / 已知非程序头），由 stfs_prog_detect 按固定顺序组合（扩展名优先、头兜底）。让 40 直接调原语＝把「先查什么」的顺序决策泄漏到 40，而那个顺序正是 90 存在的理由。 | 声明=90-程序文件夹优化/stfs_progdetect.h:72
+stfs_prog_header_is_known_nonprogram  # owner=90-程序文件夹优化 | 类别=仅包内调用 | 时点=长期内部面 | 理由=长期内部面：检测原语（扩展名 / PE 头 / 已知非程序头），由 stfs_prog_detect 按固定顺序组合（扩展名优先、头兜底）。让 40 直接调原语＝把「先查什么」的顺序决策泄漏到 40，而那个顺序正是 90 存在的理由。 | 声明=90-程序文件夹优化/stfs_progdetect.h:78
+stfs_prog_header_is_pe  # owner=90-程序文件夹优化 | 类别=仅包内调用 | 时点=长期内部面 | 理由=长期内部面：检测原语（扩展名 / PE 头 / 已知非程序头），由 stfs_prog_detect 按固定顺序组合（扩展名优先、头兜底）。让 40 直接调原语＝把「先查什么」的顺序决策泄漏到 40，而那个顺序正是 90 存在的理由。 | 声明=90-程序文件夹优化/stfs_progdetect.h:75
+stfs_prog_mark_subject_of  # owner=90-程序文件夹优化 | 类别=仅包内调用 | 时点=长期内部面 | 理由=长期内部面：主体归属的唯一实现点，由 mark_resolve / subtree_subjects 调用。40 要主体请走这两个入口；直接调映射＝把「标记属于哪个主体」的决定权交给 40（AC-90.1 守的就是它）。 | 声明=90-程序文件夹优化/stfs_progdetect.h:161
+stfs_prog_place_plan  # owner=90-程序文件夹优化 | 类别=仅包内调用 | 时点=长期内部面 | 理由=长期内部面 —— **API 面上没有槽位可接**（可核）：`stfs_prog_place_plan` 需要的入参在 API 面不存在 —— `stfs_file_open_options_t`(stfs.h:1230-1248) **没有 size 字段**、`is_kernel_file` 无对应字段（`allow_kernel_file_move` stfs.h:1450 是 70 的闸门**政策**不是文件属性）；`STFS_FILE_FLAG_PROGRAM_FILE`(stfs.h:882) 全仓只有定义处 1 条命中（05 直转、40 的拒绝掩码不含该位 ⇒ 接受但忽略）。05 里 `region_select` 调用者 = 0、40 的 `stfs_meta_dir_create`(meta.h:1165) 签名无 region 参数 ⇒ "区"从未流经 40。要接线须先改 `fs-api-design` 冻结面（新增入参/通道）= **API 变更，须设计裁定**；在那之前判长期，不是"暂时没人用"（lib-20-30 §11 实跑 grep 复核） | 声明=90-程序文件夹优化/stfs_proglayout.h:101
+stfs_prog_region_entry_fits  # owner=90-程序文件夹优化 | 类别=仅包内调用 | 时点=长期内部面 | 理由=长期内部面 —— **API 面上没有槽位可接**（可核）：`stfs_prog_region_entry_fits` 需要的入参在 API 面不存在 —— `stfs_file_open_options_t`(stfs.h:1230-1248) **没有 size 字段**、`is_kernel_file` 无对应字段（`allow_kernel_file_move` stfs.h:1450 是 70 的闸门**政策**不是文件属性）；`STFS_FILE_FLAG_PROGRAM_FILE`(stfs.h:882) 全仓只有定义处 1 条命中（05 直转、40 的拒绝掩码不含该位 ⇒ 接受但忽略）。05 里 `region_select` 调用者 = 0、40 的 `stfs_meta_dir_create`(meta.h:1165) 签名无 region 参数 ⇒ "区"从未流经 40。要接线须先改 `fs-api-design` 冻结面（新增入参/通道）= **API 变更，须设计裁定**；在那之前判长期，不是"暂时没人用"（lib-20-30 §11 实跑 grep 复核） | 声明=90-程序文件夹优化/stfs_proglayout.h:179
+stfs_sp_crc32c_sw  # owner=20-兼容层与安全路径 | 类别=仅包内调用 | 时点=长期内部面（理由：软件回退实现；唯一对外入口是 stfs_sp_crc32c()（自动选软/硬）。公开只为 AC-20 软硬等价性对拍与无 HW 宿主显式选软实现） | 声明=20-兼容层与安全路径/safepath.h:422
+stfs_sp_placement_start_lba  # owner=20-兼容层与安全路径 | 类别=仅包内调用 | 时点=长期内部面（理由：「卷起始 LBA」规则的唯一实现点（§14.5 单点化）；对外入口是 stfs_sp_offset_attach()/stfs_sp_placement_check()。让别包直调会把偏移换算变成第二个跨包契约入口） | 声明=20-兼容层与安全路径/safepath.h:491
+stfs_sp_verify_crc32c  # owner=20-兼容层与安全路径 | 类别=仅包内调用 | 时点=长期内部面（理由：它是 L4 子表 verify_crc32c 的实现体（static stfs_sp_op_verify_crc32c 只是填表壳，内部转调它）⇒ 消费者是经 stfs_sp_get_safepath_v1() 取表的外部调用方，静态扫描看不见；「库内引用」正是它的正确形状） | 声明=20-兼容层与安全路径/safepath.h:437
+stfs_st_bitmap_flush  # owner=30-存储抽象层 | 类别=仅包内调用 | 时点=长期内部面（理由：flush 由 close/flush 内部驱动；跨包直调会把「何时落盘」变成第二个权威） | 声明=30-存储抽象层/storage.h:1117
+stfs_st_bitmap_header_crc  # owner=30-存储抽象层 | 类别=仅包内调用 | 时点=长期内部面（理由：盘上格式 CRC 助手，只有本层读写头部时用；跨包自己算就是第二份格式实现） | 声明=30-存储抽象层/storage.h:1069
+stfs_st_bitmap_mark  # owner=30-存储抽象层 | 类别=仅包内调用 | 时点=长期内部面（理由：置位只经坏道上报路径（写穿 + 事件上报），跨包直调会绕过登记纪律） | 声明=30-存储抽象层/storage.h:1119
+stfs_st_bitmap_open  # owner=30-存储抽象层 | 类别=仅包内调用 | 时点=长期内部面（理由：位图是派生数据，生命周期（open/rescan/sync）由本层独有；跨包直调会绕过「写穿 + needs_rescan」纪律。对外语义入口已有三个：坏道上报/扫描/位图可用性查询） | 声明=30-存储抽象层/storage.h:1113
+stfs_st_bitmap_rescan  # owner=30-存储抽象层 | 类别=仅包内调用 | 时点=长期内部面（理由：重扫由扫描入口内部驱动（跑完自动清标志并同步头部）） | 声明=30-存储抽象层/storage.h:1125
+stfs_st_bitmap_shard_crc  # owner=30-存储抽象层 | 类别=仅包内调用 | 时点=长期内部面（理由：分片记录 CRC 助手，格式自洽的唯一实现点） | 声明=30-存储抽象层/storage.h:1071
+stfs_st_bitmap_sync_header  # owner=30-存储抽象层 | 类别=仅包内调用 | 时点=长期内部面（理由：头部同步由重建/重扫内部驱动） | 声明=30-存储抽象层/storage.h:1115
+stfs_st_cluster_crc  # owner=30-存储抽象层 | 类别=仅包内调用 | 时点=长期内部面（理由：簇头 CRC32C 的唯一实现点（盘上格式）；跨包自己算就是第二份格式实现） | 声明=30-存储抽象层/storage.h:1062
+stfs_st_cluster_verify  # owner=30-存储抽象层 | 类别=仅包内调用 | 时点=长期内部面（理由：校验并回填「期望/实际 CRC」的判据点，读路径内部使用） | 声明=30-存储抽象层/storage.h:1066
+stfs_st_notify_event  # owner=30-存储抽象层 | 类别=仅包内调用 | 时点=长期内部面（理由：低优先事件上报的唯一出口；宿主经回调面（host.event_notify）消费，不经符号） | 声明=30-存储抽象层/storage.h:1107
+stfs_st_sector_read  # owner=30-存储抽象层 | 类别=仅包内调用 | 时点=长期内部面（理由：簇头 CRC / 部分簇读的唯一实现点；40/50 走更高层入口（stfs_st_read_clusters 等），绕过去等于复制「头+载荷」规则） | 声明=30-存储抽象层/storage.h:1092
+stfs_st_sector_write  # owner=30-存储抽象层 | 类别=仅包内调用 | 时点=长期内部面（理由：写权限闸门 + 两段式返回值的唯一实现点） | 声明=30-存储抽象层/storage.h:1101
+stfs_st_smart_normalize  # owner=30-存储抽象层 | 类别=仅包内调用 | 时点=长期内部面（理由：纯归一化（无副作用），给宿主预演与测试；库内路径是 smart_poll 内部调用） | 声明=30-存储抽象层/storage.h:997
+stfs_st_stats  # owner=30-存储抽象层 | 类别=仅包内调用 | 时点=长期内部面（理由：只读观测面，消费者是宿主/诊断工具（按需读）；库内不该有消费者） | 声明=30-存储抽象层/storage.h:1031
+stfs_st_write_allowed  # owner=30-存储抽象层 | 类别=仅包内调用 | 时点=长期内部面（理由：只读/写保护闸门的唯一实现点（13 处包内调用）；跨包自己判会与 AC-30.10 的闸门口径分叉） | 声明=30-存储抽象层/storage.h:1089
+stfs_tl_cache_commit  # owner=80-翻译层与热缓存 | 类别=仅包内调用 | 时点=长期内部面 | 理由=长期内部面：RAM 缓存零件，只由 bind.c / hotpath.c 组合进卷级实例；对外面是 stfs_tl_volume_*（E5 裁定：装配层持有一个实例、不拼零件）。让 05 直接调零件＝把 E5 消灭的「自己拼装」重新引进来。 | 声明=80-翻译层与热缓存/stfs_translate.h:316
+stfs_tl_cache_fill  # owner=80-翻译层与热缓存 | 类别=仅包内调用 | 时点=长期内部面 | 理由=长期内部面：RAM 缓存零件，只由 bind.c / hotpath.c 组合进卷级实例；对外面是 stfs_tl_volume_*（E5 裁定：装配层持有一个实例、不拼零件）。让 05 直接调零件＝把 E5 消灭的「自己拼装」重新引进来。 | 声明=80-翻译层与热缓存/stfs_translate.h:201
+stfs_tl_cache_init  # owner=80-翻译层与热缓存 | 类别=仅包内调用 | 时点=长期内部面 | 理由=长期内部面：RAM 缓存零件，只由 bind.c / hotpath.c 组合进卷级实例；对外面是 stfs_tl_volume_*（E5 裁定：装配层持有一个实例、不拼零件）。让 05 直接调零件＝把 E5 消灭的「自己拼装」重新引进来。 | 声明=80-翻译层与热缓存/stfs_translate.h:198
+stfs_tl_cache_lookup  # owner=80-翻译层与热缓存 | 类别=仅包内调用 | 时点=长期内部面 | 理由=长期内部面：RAM 缓存零件，只由 bind.c / hotpath.c 组合进卷级实例；对外面是 stfs_tl_volume_*（E5 裁定：装配层持有一个实例、不拼零件）。让 05 直接调零件＝把 E5 消灭的「自己拼装」重新引进来。 | 声明=80-翻译层与热缓存/stfs_translate.h:217
+stfs_tl_cache_stage  # owner=80-翻译层与热缓存 | 类别=仅包内调用 | 时点=长期内部面 | 理由=长期内部面：RAM 缓存零件，只由 bind.c / hotpath.c 组合进卷级实例；对外面是 stfs_tl_volume_*（E5 裁定：装配层持有一个实例、不拼零件）。让 05 直接调零件＝把 E5 消灭的「自己拼装」重新引进来。 | 声明=80-翻译层与热缓存/stfs_translate.h:310
+stfs_tl_cache_stage_abort  # owner=80-翻译层与热缓存 | 类别=仅包内调用 | 时点=长期内部面 | 理由=长期内部面：RAM 缓存零件，只由 bind.c / hotpath.c 组合进卷级实例；对外面是 stfs_tl_volume_*（E5 裁定：装配层持有一个实例、不拼零件）。让 05 直接调零件＝把 E5 消灭的「自己拼装」重新引进来。 | 声明=80-翻译层与热缓存/stfs_translate.h:319
+stfs_tl_gen_map_bump  # owner=80-翻译层与热缓存 | 类别=仅包内调用 | 时点=长期内部面 | 理由=长期内部面：世代映射零件。世代是权威语义，只允许卷级入口推进（volume_invalidate / volume_stage）；零件级暴露会让上层绕过权威闸门，并让 gen_map 与缓存、热路径的指向失去同源保证。 | 声明=80-翻译层与热缓存/stfs_translate.h:176
+stfs_tl_gen_map_current  # owner=80-翻译层与热缓存 | 类别=仅包内调用 | 时点=长期内部面 | 理由=长期内部面：世代映射零件。世代是权威语义，只允许卷级入口推进（volume_invalidate / volume_stage）；零件级暴露会让上层绕过权威闸门，并让 gen_map 与缓存、热路径的指向失去同源保证。 | 声明=80-翻译层与热缓存/stfs_translate.h:165
+stfs_tl_gen_map_init  # owner=80-翻译层与热缓存 | 类别=仅包内调用 | 时点=长期内部面 | 理由=长期内部面：世代映射零件。世代是权威语义，只允许卷级入口推进（volume_invalidate / volume_stage）；零件级暴露会让上层绕过权威闸门，并让 gen_map 与缓存、热路径的指向失去同源保证。 | 声明=80-翻译层与热缓存/stfs_translate.h:158
+stfs_tl_gen_map_register  # owner=80-翻译层与热缓存 | 类别=仅包内调用 | 时点=长期内部面 | 理由=长期内部面：世代映射零件。世代是权威语义，只允许卷级入口推进（volume_invalidate / volume_stage）；零件级暴露会让上层绕过权威闸门，并让 gen_map 与缓存、热路径的指向失去同源保证。 | 声明=80-翻译层与热缓存/stfs_translate.h:161
+stfs_tl_hot_read  # owner=80-翻译层与热缓存 | 类别=仅包内调用 | 时点=长期内部面 | 理由=长期内部面：热路径零件，bind.c 装配、volume_read 转调；AC-80.1「命中不调 module_locate」的判据就落在这两个函数内部。 | 声明=80-翻译层与热缓存/stfs_translate.h:398
+stfs_tl_hotpath_init  # owner=80-翻译层与热缓存 | 类别=仅包内调用 | 时点=长期内部面 | 理由=长期内部面：热路径零件，bind.c 装配、volume_read 转调；AC-80.1「命中不调 module_locate」的判据就落在这两个函数内部。 | 声明=80-翻译层与热缓存/stfs_translate.h:375
+stfs_tl_ring_produce_abort  # owner=80-翻译层与热缓存 | 类别=仅包内调用 | 时点=长期内部面 | 理由=长期内部面：ring 生产者回退，卷级同一语义入口是 volume_batch_abort；零件级暴露会绕过 ring_ready 闸门。 | 声明=80-翻译层与热缓存/stfs_translate.h:274
+stfs_tl_subject_invalidate  # owner=80-翻译层与热缓存 | 类别=仅包内调用 | 时点=长期内部面 | 理由=长期内部面：通知应用本体；卷级入口 volume_apply_invalidate 带 ready 闸门，05 已按此接线。直接调零件会绕过闸门——未 bind 时 gen_map 是未初始化内存。 | 声明=80-翻译层与热缓存/stfs_translate.h:190
+stfs_win_case_caps_missing  # owner=A0-Windows集成层 | 类别=仅包内调用 | 时点=长期内部面 | 理由=AC-A0.7 挂载前闸门 stfs_win_require_case_caps 的判定半：闸门只回 NOT_SUPPORTED，"挂载前能力协商"那一侧（A0 之外的受众）要说出缺哪几位只能靠它，否则得自己复刻 REQUIRED & ~caps；且它已在 FREEZE §9.3 的公开接口冻结增量里（只许追加）⇒ 挪内部头 = 删接口 | 声明=A0-Windows集成层/stfs_winmap.h:161
+stfs_win_ipc_attach  # owner=A0-Windows集成层 | 类别=仅包内调用 | 时点=长期内部面 | 理由=入参 stfs_win_api_query_fn 与出参 stfs_win_ipc_binding_t 都是**调用方要写的类型**，而调用方在 A0 之外（真实部署=跨进程信封编解码；FREEZE 记 AC-A0.1 仍未具备、承载文件正是 ipc_client.c）⇒ 挪内部头则外部实现方无法声明自己的 query，进程边界不成立 | 声明=A0-Windows集成层/stfs_winmap.h:263
+stfs_xf_record_read  # owner=60-跨文件区 | 类别=仅包内调用 | 时点=长期内部面 | 理由=长期内部面 —— 跨区日志「按槽读一条记录」的**单一实现点**：读盘 + 解码 + 越界/未绑定闸门三件事只有这一份。库内消费者是 `stfs_xf_replay_run()`（原先它把这三件事内联复制了一遍 = 同一判断的第二份口径，2026-11-13 改为调用本函数 ⇒ 两条路径逐字节同源）。导出是故意的：恢复侧需要「不重放整区、只读某一槽」（按 `skipped_slot[]` 点名复核），而 `xf_rec_decode` 的校验口径必须只有一份 —— 删掉导出只能逼调用方自己解码，即第二份口径。 | 声明=60-跨文件区/stfs_crossfile.h:719
+stfs_xf_region_commit_begin  # owner=60-跨文件区 | 类别=仅包内调用 | 时点=长期内部面 | 理由=提交点协议的三段式公开面：宿主自己控制提交点时（攒批->begin->write->end）没有别的落点，commit_durable 只是封装；begin/end 必须同进同退 | 声明=60-跨文件区/stfs_crossfile.h:696
+stfs_xf_region_commit_end  # owner=60-跨文件区 | 类别=仅包内调用 | 时点=长期内部面 | 理由=同上：三段式提交点协议的另一半，与 begin 同进同退，拆开就没有语义 | 声明=60-跨文件区/stfs_crossfile.h:711

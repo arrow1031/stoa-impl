@@ -1,0 +1,70 @@
+# api-coverage 缺口基线（铁则 §17.3 判据④：缺口只减不增）
+#
+# 口径：状态非「已具备」的行数。基线由 `python verify/api_coverage.py --emit` 之后的
+# 首次判定实测锁定；**上调**必须在同一次提交里带上 COORDINATION.md 的裁定行。
+#
+# 基线锁定时的实测（2026-09-27 · API v1.2.0 之后）：
+#   登记行 128 = 59 操作码 + 61 函数表成员 + 4 格式版本常量 + 4 个族行
+#   已具备 18（哨兵 + `safepath` + 40 的 16 条面：含 E2-A 两条卷作用域包装、E2-B' 的 subject_query/gen_map/freeze 及其对应操作码；subject_handover 因缺取证退回）/ 未装配 94 / 未具备 11 / 未对齐 4
+#   ⇒ 缺口 109
+#
+# 为什么缺口是 127（这是**真话**，不是夸张）：
+#   ① **整张 `stfs_api_v1_t`（61 个成员）尚未装配** —— `stfs_query_interface` /
+#      `stfs_library_info` 在实现仓里零实现（40/meta.h:545 自陈"装配由集成层负责"、
+#      50/README.md:385 写"装配层 80/A0 将来接线"）⇒ 61 条 E1；
+#   ② 另有 **11 个操作码的引擎都没有**（fs_check / progress_query / compact /
+#      file_seek / file_truncate / file_get_attr / file_set_attr / file_ioctl /
+#      dir_enum / dir_link / dir_rename / dir_remove / event_drain / event_ack 中的
+#      机械判定结果）⇒ E2；
+#   ③ 4 条格式版本常量在两侧都各有名字、但**尚未别名对齐**（`STFS_FORMAT_VERSION_*`
+#      vs 各包自己的 `*_FORMAT_VERSION`）⇒ 批 2；
+#   ④ 4 个位族行（CAP / VOLATTR / FEATURE / FORMAT）随装配层一并落地 ⇒ E1。
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 2026-11-12 · 具名缺口白名单（维护者 硬约束：只吸收点名的条目，不是「任何未装配」）
+#
+# 为什么改成具名：旧口径是「一个数字」，它吸收的是**任意**未装配行 ⇒ 将来任何新面
+# 都会被旧数字吞掉，棘轮退化成「把缺口冻结成绿」。现在 ④ 判两件事：
+#   · 未具名的新缺口 == 0（新面照样红）；
+#   · ④b 白名单里没有「已经不再是缺口」的条目（否则白名单将来会把**回归**吞掉）。
+# 每行格式：- <面名> | 类=A/B/OP | owner=<归属包> | 时点=<何时做> | 理由=<一句因果>
+# 只有名字、没有 owner/理由/时点的条目**不算登记**（wired-baseline.txt 犯过的错）。
+#
+# 实测 33 = A 类 5（有实现没接上）+ B 类 13（真缺）+ 操作码 15（随成员装配，不单独排期）。
+# 判定输出必须打印：已知缺口 33（A 类 5 / B 类 13 / 操作码 15）。
+
+# ↓ B 类 13 条的「真缺」现在是**有取证**的（2026-11-12，按铁则「阻塞也是结论」新加条款）：
+#   取证动作：for s in extent_query file_lock file_query file_unlock place_hint quota_get quota_set
+#   recv_stream send_begin send_end send_read stream_enum stream_remove; do grep -c "stfs_meta_$s"
+#   40-元数据引擎/meta.h; grep -rl "stfs_meta_$s" 40-元数据引擎/*.c; done
+#   结果：**13/13 全部 0 命中**（公开头 0 + 实现源 0）。
+#   另做同义词复查（防「同名≠同义」的反向陷阱）：grep 'lock|quota|stream|hint' meta.h
+#   ⇒ quota/stream/hint 全 0；'lock' 的命中全是 block_*（假阳性）。
+#   ⇒ 故这 13 条可以写「真缺」；若将来 40 补上，本条必须连同基线行一起删（判据④b 会咬）。
+- file_lock | 类=B | owner=40-元数据引擎 | 时点=裁定 1 之后 | 理由=40 侧无实现入口（真缺，本批只登记不假装有）
+- file_query | 类=B | owner=40-元数据引擎 | 时点=裁定 1 之后 | 理由=40 侧无实现入口（真缺，本批只登记不假装有）
+- file_unlock | 类=B | owner=40-元数据引擎 | 时点=裁定 1 之后 | 理由=40 侧无实现入口（真缺，本批只登记不假装有）
+- place_hint | 类=B | owner=40-元数据引擎 | 时点=裁定 1 之后 | 理由=40 侧无实现入口（真缺，本批只登记不假装有）
+- quota_get | 类=B | owner=40-元数据引擎 | 时点=裁定 1 之后 | 理由=40 侧无实现入口（真缺，本批只登记不假装有）
+- quota_set | 类=B | owner=40-元数据引擎 | 时点=裁定 1 之后 | 理由=40 侧无实现入口（真缺，本批只登记不假装有）
+- recv_stream | 类=B | owner=40-元数据引擎 | 时点=裁定 1 之后 | 理由=40 侧无实现入口（真缺，本批只登记不假装有）
+- send_begin | 类=B | owner=40-元数据引擎 | 时点=裁定 1 之后 | 理由=40 侧无实现入口（真缺，本批只登记不假装有）
+- send_end | 类=B | owner=40-元数据引擎 | 时点=裁定 1 之后 | 理由=40 侧无实现入口（真缺，本批只登记不假装有）
+- send_read | 类=B | owner=40-元数据引擎 | 时点=裁定 1 之后 | 理由=40 侧无实现入口（真缺，本批只登记不假装有）
+- stream_enum | 类=B | owner=40-元数据引擎 | 时点=裁定 1 之后 | 理由=40 侧无实现入口（真缺，本批只登记不假装有）
+- stream_remove | 类=B | owner=40-元数据引擎 | 时点=裁定 1 之后 | 理由=40 侧无实现入口（真缺，本批只登记不假装有）
+- STFS_OP_DISCARD | 类=OP | owner=20-兼容层与安全路径 | 时点=随成员 discard 装配 | 理由=操作码不是新能力，是已有能力对应的操作码，不单独排期
+- STFS_OP_FILE_LOCK | 类=OP | owner=40-元数据引擎 | 时点=随成员 file_lock 装配 | 理由=操作码不是新能力，是已有能力对应的操作码，不单独排期
+- STFS_OP_FILE_STREAM_ENUM | 类=OP | owner=40-元数据引擎 | 时点=随成员 stream_enum 装配 | 理由=操作码不是新能力，是已有能力对应的操作码，不单独排期
+- STFS_OP_FILE_STREAM_REMOVE | 类=OP | owner=40-元数据引擎 | 时点=随成员 stream_remove 装配 | 理由=操作码不是新能力，是已有能力对应的操作码，不单独排期
+- STFS_OP_FILE_UNLOCK | 类=OP | owner=40-元数据引擎 | 时点=随成员 file_unlock 装配 | 理由=操作码不是新能力，是已有能力对应的操作码，不单独排期
+- STFS_OP_PLACE_HINT | 类=OP | owner=40-元数据引擎 | 时点=随成员 place_hint 装配 | 理由=操作码不是新能力，是已有能力对应的操作码，不单独排期
+- STFS_OP_QUOTA_GET | 类=OP | owner=40-元数据引擎 | 时点=随成员 quota_get 装配 | 理由=操作码不是新能力，是已有能力对应的操作码，不单独排期
+- STFS_OP_QUOTA_SET | 类=OP | owner=40-元数据引擎 | 时点=随成员 quota_set 装配 | 理由=操作码不是新能力，是已有能力对应的操作码，不单独排期
+- STFS_OP_RECV_STREAM | 类=OP | owner=40-元数据引擎 | 时点=随成员 recv_stream 装配 | 理由=操作码不是新能力，是已有能力对应的操作码，不单独排期
+- STFS_OP_SEND_BEGIN | 类=OP | owner=40-元数据引擎 | 时点=随成员 send_begin 装配 | 理由=操作码不是新能力，是已有能力对应的操作码，不单独排期
+- STFS_OP_SEND_END | 类=OP | owner=40-元数据引擎 | 时点=随成员 send_end 装配 | 理由=操作码不是新能力，是已有能力对应的操作码，不单独排期
+- STFS_OP_SEND_READ | 类=OP | owner=40-元数据引擎 | 时点=随成员 send_read 装配 | 理由=操作码不是新能力，是已有能力对应的操作码，不单独排期
+- STFS_OP_VOLUME_IDENTIFY | 类=OP | owner=40-元数据引擎 | 时点=随成员 volume_identify 装配 | 理由=操作码不是新能力，是已有能力对应的操作码，不单独排期
+
+33

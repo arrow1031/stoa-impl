@@ -1,0 +1,418 @@
+# ============================================================================
+# 「公开符号 · 库内无生产消费者」登记簿（wired_consumer 棘轮：只减不增）。
+# 纪律：每一条登记都必须写明理由（谁在库外消费、静态扫描为何看不见）。
+# ============================================================================
+# ── 计数口径（2026-11-11 实测 @ 35aaea5，防再次被当成"64 条"引用）────────────
+# 本文件 84 行 = 64 个符号行 + 20 行注释。**实抓 63**：stfs_meta_snapshot_info
+# 已由 tools/stfs_use.c:6196/6227 接上（工具链子命令），按"只减不增"应删（待提交）。
+#
+# ── 变更流水（纪律：任何增删必须在此留一行，否则漏删永远不报红）────────────────
+# 2026-10-01 81920a1  建基线 +64
+# 2026-10-05 b9721fd  −2  stfs_defrag_state_consistent / _trace_order_ok
+#                     （彼时"AC-70.11 真实接线"；**本文件此前无一行记录** —— 已补记）
+# 2026-10-09 97e3184  +2  stfs_journal_payload_link_append / _read
+#                     −1  stfs_reserve_reclaim_eval（**此前无记录** —— 已补记）
+# 2026-10-16 c6c0cad  −1  stfs_journal_payload_link_append（原有记录见 :19-21）
+# 2026-11-11 35aaea5  +2  stfs_ea_footprint_decode / _wiring_init（原有记录见 :73-82）
+# 2026-11-13 02:3x     −1  stfs_st_batch_run_ring
+#                         （30「公开面收窄批」：它已挪进 `30/storage_internal.h`（包内 SPI），
+#                         不再出现在任何公开头 ⇒ 本表"公开符号"口径下它不存在，按"只减不增"删行。
+#                         同批挪走的 `stfs_st_batch_run` / `stfs_st_discard_clusters` 原在 C 类台账，一并删行。
+#                         举证见 30/FREEZE.md §0.1 的"表面收窄"条目）
+# 2026-11-13 04:1x     +1  stfs_meta_tree_penetrate_schedule
+#                         （裁定 §1 后半句 40 侧：渗透调度器已落；消费方=驱动/05 空闲回路，尚未接）
+#                     −1  stfs_meta_tree_percolate
+#                         （不再是「零消费者」：40 的调度器在 dir.c 里**生产性**调用它 ⇒ 移入 C 类台账
+#                          verify/header-surface-internal.txt，判长期内部面；理由见该行）
+# 2026-11-11 23:3x     +3  stfs_delete_mark / stfs_reclaim_extents / stfs_journal_plan_alloc
+#                         （T19-CORRECTION 与本基线**双漏登**；按 lib-50-60-70 块报告
+#                         §2.1 G50-8 / §2.3 G70-7 补登，理由见文件末尾块）
+#                      −1  stfs_delayed_release（**登记后又撤回**：块报告 G70-7 记它「0 生产（仅 test）」，
+#                         但实测剥注释后 70-文件块与分配/free.c 有 **2 处**非测试出现
+#                         （1 定义 + 1 处包内调用）⇒ 包内生产消费者存在，不是零消费者。
+#                         登记它会把「包内自调」这个口径缺陷再固化一次，故撤回；已报 lib-50-60-70 复核）
+#
+# 2026-11-12 23:3x     +2  stfs_st_batch_run_and_discard / stfs_st_discard_capable
+#                         （lib-20-30 按 SURFACE-DEBT-BY-PACKAGE 判 B 类：今天库内零生产
+#                         消费者，真实消费者 = 05 的 discard 适配器（A 类缺口），理由见文末块）
+# 2026-11-13 (见下一条提交)  +21  50/60/70 三包的公开入口补登记（lib-50-60-70）
+#                      −1  stfs_xf_record_read（**接线后删行**：`stfs_xf_replay_run` 原先
+#                         内联复制了它的“读盘 + 解码 + 越界/未绑定闸门”三件事，是同一判断的
+#                         第二份口径；改为调用它之后两条路径逐字节同源，60 套件 37 PASS / 0 失败）
+# 2026-11-13 01:3x  +12  80 的卷级装配面 9 条 + 90 的对外面 3 条（lib-80-90-d0，设计裁定 B）
+#                      （三件式登记：符号 | 消费者应该是谁 | 归属包 + 时点；12 条全部是 A 类跨包缺口——
+#                        "消费者还没接"，不是"没人要"。逐条理由见文件末尾块。本批未接线，故 +12 而不是 −12。）
+# 2026-11-13 01:4x  +10  40 的 10 条（lib-40，维护者 派）：alloc_walk / _alloc_walk_paged / dir_load /
+#                        file_query_by_id / lease_query / pack_create / pack_release / tree_delete /
+#                        tree_percolate / txn_volume。三件式登记，逐条理由见文件末尾块；
+#                        本批**未接线**（file_query_by_id 的消费者是驱动的 FILE_OPEN_BY_FILE_ID，
+#                        windows-driver 里今天没有该路径）⇒ 故 +10 而不是 −10。
+# 2026-11-13 (drv-win)  +5  A0 的 5 条（drv-win 代登记）：enum_step / flush /
+#                        map_open_flags / ipc_attach_default / require_case_caps。
+#                        三件式登记；**归属是 A0 不是驱动**——它们定义在 A0 的
+#                        adapter.c / semantics.c / ipc_client.c，是「进程边界」形态
+#                        （核心由调用方注入），消费者是**用户态宿主/重定向器**；
+#                        内核侧等价值由 path_win/semantics 纯函数 + v1 表的 caps 位覆盖，
+#                        drvbuild 明确不编 adapter.c（windows-driver/drvbuild.py:75-78）。
+#                        本批未接线 ⇒ +5。
+#
+# ── 口径缺陷（已知未修；下有实例，勿把"棘轮全绿"当完成证据）──────────────────
+# (a) 只判"库内任何非测试出现" ⇒ **包内自调算已接**：30 层 S2 三入口因
+#     storage.c:2285 的包内调用而从未进本表（跨包 0 的事实对棘轮不可见）。
+# (b) **注释算消费者**：stfs_st_batch_run_and_discard 的唯一非测试出现是
+#     20/safepath.h:93 的一行注释；真实调用者只有 30/test/test_discard_s2.c。
+#     同型：stfs_defrag_trace_order_ok 只剩 tools/stfs_use.c:5817 的注释。
+# (c) 声明/定义抵消只按"定义文件"减 1（wired_consumer.py:97-98）。
+# ⇒ 逐条清单与归类（必须修 50 / 收窄内测 9 / 设计允许 4 / 已接线待删 1）见
+#   handoff-2026-11-11/T19-CORRECTION.md
+# ============================================================================
+stfs_b0_boot_load_kernel
+stfs_b0_boot_stage
+stfs_b0_kernel_lba_move_allowed
+stfs_block_seal_check
+stfs_grow_eval
+stfs_journal_gen_scan
+stfs_journal_layer_apply
+# 理由：§3c 载荷链接的消费者是**注入的 sink / 宿主集成层**（70 的脚印 sink 契约
+# 要求宿主把 {旧块, 新块, 序号} 落成一条 50 载荷链；`journal.h` §3c 明说 tag
+# 语义归归属层）⇒ 调用者**在库外**，静态扫描看不见。库内已有端到端用例：
+# `50-日志体系与恢复/test/test_checkpoint.c` §3c（append_chain 整链落位 + read
+# 逐条回读 + append 入参拒绝 / 0 槽负对照）。
+# 注（2026-10-15）：本条原先还登记 `stfs_journal_payload_link_append` —— 棘轮现已**看不见它**
+# 的"无消费者"（`50-日志体系与恢复/journal_layout.c` 的链包装 `_append_chain` 在**库内**复用
+# 单条 append，属生产代码调用）⇒ 按"只减不增"的收紧方向**删除该条**（基线 63 → 62，无新增）。
+stfs_journal_plan_downgrade
+stfs_journal_plan_upgrade
+stfs_journal_window_begin
+stfs_journal_window_commit
+stfs_meta_defrag_gate
+stfs_meta_txn_state
+stfs_prog_kernel_placement_stable
+stfs_prog_mark_from_dir_create
+stfs_prog_mark_set
+stfs_prog_region_select
+stfs_reserve_query
+stfs_sp_crc32c_hw_kind
+# 2026-11-13 02:3x：`stfs_st_batch_run_ring` 已**挪进** `30/storage_internal.h`（包内 SPI），
+# 但 `verify/header_surface.py` 与 `wired_consumer.py` 目前把**包根下所有 `*.h`**都当公开头
+# （`collect()` 的 `d.glob("*.h")`）⇒ 它在工具口径下仍是"公开但零消费者" ⇒ 本行**暂时保留**。
+# 工具口径改为"排除 `*_internal.h`"后，本行与本条注释一并删除（已报 维护者，见 15-C债务裁定 §五）。
+stfs_st_nand_cache_probe
+stfs_win_map_ntfs_attrs
+stfs_win_path_to_stfs
+stfs_win_utf16_to_wtf8
+stfs_win_wtf8_to_utf16
+stfs_xf_handover_add
+stfs_xf_handover_authority
+stfs_xf_handover_init
+stfs_xf_handover_replay
+stfs_xf_judge_batch
+stfs_xf_reclaim_confirm
+stfs_xf_reclaim_init
+stfs_xf_reclaim_reclaim
+stfs_xf_recover_row
+stfs_xf_recovery_action_name
+stfs_xf_recovery_row_name
+stfs_xf_region_init
+stfs_xf_region_reserve
+stfs_xf_summarize
+stfs_xf_window_add_subject
+stfs_xf_window_init
+stfs_xf_window_run
+# 理由（2026-11-11，B10-R）：`stfs_ea_footprint_decode` / `stfs_ea_footprint_wiring_init`
+# 的消费者**在库外**——它们是给宿主 / 工具 / 驱动用的落地面桥入口（decode 供恢复侧读回
+# 一条脚印链，wiring_init 供宿主把 05 的 sink 装进 70 的接线结构）。库内已有端到端用例：
+# `05-API装配层/test/test_footprint.c`（示范：编码↔解码逐字段往返、零槽不落、
+# 未接线 ⇒ NOT_WIRED、50 拒绝 ⇒ SINK 且原码留档），由 `test_assembly.c` 调用。
+# 另注：`stfs_free_footprinted`（70 回收面）**没有**出现在本清单里，不是因为它有生产调用方，
+# 而是因为 `verify/wired_consumer.py` 把"公开头里的声明"也算作一次引用（判据失效点；
+# 同一失效点此前已掩盖 `stfs_defrag_block_footprinted` / `stfs_defrag_block_cooled`）。
+stfs_ea_footprint_wiring_init
+# 理由（2026-11-11 23:3x，T27 / lib-50-60-70 块报告）：以下 3 条是「分段入口 / 内部面」，
+# 不是「没接上」。依据（符号名 + 块报告小节，行号只对 2026-11-11 23:3x 成立）：
+#   · stfs_journal_plan_alloc —— 50 的"日志区落位"入口。块报告 §1.2 F 段实测"0 生产"
+#     （仅 test_main / test_alloc_seq 驱动）；§2.4 结论把 50 的 AC-50.5/.6/.7/.12/.13 五组
+#     归为**同一个断点**："40 的判定结果没有通道递给 50 的执行面（40 侧无触发升层/降层/
+#     移交窗口的调用点）" ⇒ 属 40 未接线导致的**上游缺失**，不是 50 漏做。
+#   · stfs_delete_mark / stfs_reclaim_extents —— 70 回收链的**分段入口**。
+#     块报告 §2.3 G70-7 实测"全仓非 70 非 test = 0"；G70-4 另记"闸门在生产上活了
+#     （tools/stfs_use.c 直调闸门本体），闸门版的释放入口没活" ⇒ 生产路径走 B10 脚印面
+#     （stfs_free_footprinted）与闸门本体，这两个分段入口目前只有测试驱动。
+#   分类归属：lib-50-60-70（理由如需改写由所有者改，verify 只按报告登记）。
+stfs_journal_plan_alloc
+stfs_delete_mark
+stfs_reclaim_extents
+# ── 2026-11-12 维护者 补登记（05-API装配层，2 条）──────────────────────────────
+#   stfs_ea_table        库外消费者是 05 自己的测试（取表器）；生产路径走 stfs_query_interface。
+#                        静态扫描看不见"测试算不算消费者"，故按棘轮口径登记，理由如实写清。
+#   stfs_ea_host_serve   它的消费端是 **A0 的真 IPC 服务进程**（A0 只发信封、不持表；
+#                        函数指针表跨不过进程边界）。而 A0 侧"真实 IPC 客户端"在
+#                        A0-Windows集成层/README.md §4 登记为**未具备** ⇒ 库外消费者暂不存在。
+#                        ⇒ 这是**真缺口**（不是内部面）：接口已在、服务端未接。owner=A0/05，
+#                        时点=IPC 服务进程批次。**不许**因为它"登记了就绿"而当成已完成。
+stfs_ea_table
+stfs_ea_host_serve
+# ── 2026-11-12 lib-20-30 补登记（30-存储抽象层，2 条 · B 类）─────────────────
+# 为什么登记而不是删：两条今天**确实**是"库内零生产消费者"，登记是为了让棘轮看得见
+# 它们，而不是把缺口藏起来。
+#
+# ⚠️ **2026-11-12 深夜更正（重要）**：05 的 `discard` 适配器（`ea_discard`）**已经落地**，
+# 但它只调 **`stfs_st_discard_range`**（扇区范围）——**不经过**下面这两条，也**不调**
+# `stfs_st_discard_capable`。⇒ **两条的消费者今天仍然是 0**，别把这两行读成"已经有人用了"。
+# 真实消费者（已定、未接线）：
+#   · `stfs_st_batch_run_and_discard` —— S2 主入口（先提交、后丢弃；顺序由函数体钉死），
+#     专为"**提交后丢弃该事务已释放的簇**"设计 ⇒ 消费者是 **70 的回收路径 / 40 的提交点**
+#     （谁握着"哪些簇已释放"谁就该调它），不是 05 的适配器。今天库内唯一调用者是
+#     `30/test/test_discard_s2.c`；`20/safepath.h` 那处是**注释**（本文件头"口径缺陷 (b)"
+#     点名的实例）。
+#   · `stfs_st_discard_capable` —— 只读能力查询（"这个卷到底会不会下发 discard"），
+#     给"降级路径可判读"用（诊断 / 工具 / 驱动决定要不要提示）。今天只被 30 自己的测试调用。
+# ⇒ 两条都不是内部面：缺的是**跨包接线**，不是"不该被调用"。接线后本行即删。
+# ⚠️ 两条都**不是**内部面：它们是 S2 的对外入口，缺的是装配层接线，不是"不该被调用"。
+stfs_st_batch_run_and_discard
+stfs_st_discard_capable
+# ── 2026-11-13 lib-50-60-70 补登记（50/60/70，21 条）────────────────────────
+# 口径（必须先读）：**这 21 条今天在库内、库外都还没有消费者**。登记不是"已经有人用了"，
+# 而是让棘轮**看得见**这 21 个缺口。逐条实测：`grep -rn <符号> windows-driver linux-driver
+# tools B0-EFI只读驱动 05-API装配层` 全部 0 命中（只有 stfs_defrag_trace_order_ok 与
+# stfs_free_footprinted 各 1 处**注释**）⇒ 不能写"库外消费者存在"，只能写清**缺的是哪一段**。
+# 每条给三样：真实消费者应该是谁 / 为什么静态扫描看不见 / 归属包。
+#
+# 【A 类：消费者的实现在别的包，本包入口已就绪】—— 这是跨包缺口，不是内部面
+#   · stfs_free_footprinted      —— 40 的删除/回收清扫路径（`40/dir.c` 今天仍直落
+#       `stfs_meta_object_free()`，绕过 B10）。扫描看不见的原因：不是看不见调用，是**没有调用**。
+#   · stfs_evaporate_footprinted —— 40 的**整树删除**（裁定 2026-11-12 §1 后半句：整块蒸发）。
+#       同上，40 侧还没有触发点。归属：lib-40（+05）。
+#   · stfs_alloc_pick            —— 40 的 `host.alloc_clusters` 回调实现（`40/cow.c` 明写
+#       "分配归包 70；没有回调就不发明分配器"）⇒ 回调实现应在 05/驱动/工具，今天不存在。
+#   · stfs_reserve_reclaim_eval  —— 40 的预留回收策略判词（AC-70.13）；40 侧无调用点。
+#   · stfs_defrag_block_footprinted / stfs_defrag_block_cooled —— **归属更正（2026-11-13）**：
+#       原写"lib-90（+05 透传）"，实测**归错了**。90 对 70 的那次调用是**禁迁探针**
+#       （内核文件 + 可引导卷 + 闸门开 ⇒ 永不迁移、永不释放），它**永远不需要脚印**；
+#       而且收窄到 BOOTABLE 之后那条路径 100% 走 `70/defrag.c:411` 的拒绝分支 ⇒
+#       不实测、不落脚印 ⇒ "证明经过了新入口"**结构上拿不到正向证据**。
+#       真正需要脚印/冷却的是**会释放**的两条路径，都在别的包：
+#         (1) 40 的回收/清扫：`40/dir.c` 落完墓碑后**直调** `stfs_meta_object_free()` →
+#             `host.free_clusters`（无脚印、无冷却）；`40/小文件合并-设计说明.md` §12 明写
+#             "空隙回收必须走 B10（不新增旁路）" ⇒ 归属 lib-40。
+#         (2) 05 的 `ea_defrag` **执行分支**：它今天只判"要不要整理"（碎片率够低 ⇒ OK，
+#             否则如实 NOT_SUPPORTED），**没有执行分支** ⇒ `_cooled` 的正牌消费者是这里
+#             （它手里有卷上下文、能拿 50 的日志读面、能装 footprint sink、能取冷却闸门实测值）。
+#       ⚠️ 三处未接线判定（`70/defrag.c:391-405`）都在**内核闸门之前** ⇒
+#       "反正不会迁移、所以不接线也没事"救不了它：未接线就是 NOT_WIRED。
+#   · stfs_journal_penetrate_note —— 40 的"空闲向下渗透"调度器（裁定 §1 另半句）。
+#       50 侧留痕面已就绪（`_progress()` 可回读续做位置），缺 40 的调度触发。
+#   · stfs_journal_window_status —— 05 的 `window_status` 适配器；**阻塞于 API A-5**：
+#       `stfs_window_result_t` 装不下 `empty_window`/`crossed_half_count`，维护者 已定
+#       v1.21.0 尾追加。⇒ 在那之前装配不了（可见的缺口 > 装一个丢字段的适配器）。
+#
+# 【B 类：消费者的实现在**库外**（驱动/工具/B0），静态扫描天然看不见】
+#   · stfs_blk_alloc_set_cooling_probe / stfs_blk_alloc_cooling_diag —— 宿主的冷却探针
+#       **装入点**与**可观察出口**。前者由驱动挂载/工具初始化调，后者给驱动健康诊断读
+#       （"探针装没装"）。回调式接线：扫描看不见函数指针赋值的目标。
+#   · stfs_delayed_release_cooled —— 驱动装的 `release_cooled` 回调实现。实测：
+#       `windows-driver/stfs_win.c` 该回调**置 NULL**（注释"本层不接线"）；
+#       `tools/stfs_use.c` 的回调走"闸门本体 + `stfs_delayed_release`"，**不经过本入口**
+#       ⇒ 生产上"闸门活了、闸门版入口没活"（块报告 G70-4）。
+#   · stfs_journal_event_drain_init / _pass / _backlog / _forget —— L4 盘上事件日志的
+#       排空器。消费者是宿主的**周期排空**（05 适配器 / 驱动空闲路径）；今天没有任何人
+#       建排空器 ⇒ "写进去没人读"仍是事实。四件套是一组，接线时一起接。
+#   · stfs_journal_replay_wired —— 驱动挂载时的"逐条解释载荷"重放面。今天驱动调的是
+#       `stfs_journal_replay_timed()`（只计数、不解释）⇒ 生产上走的是浅的那一面。
+#   · stfs_xf_log_bind / stfs_xf_replay_run / stfs_xf_table_rebuild_from_replay /
+#       stfs_xf_commit_durable —— 跨文件区日志的四个生产入口（绑定 → 重放 → 重建表 →
+#       带落盘提交）。消费者是**驱动挂载/提交路径**（J6 判据"重放不写盘"就是给挂载用的）。
+#       今天 60 的日志面在库内只有测试驱动 ⇒ 跨区日志"能写能读但没人用"。
+#
+# 【C 类：判据辅助函数，消费者是"验证路径 + 宿主自检"，不是业务路径】
+#   · stfs_defrag_trace_order_ok —— 整理 trace 的**顺序判据**（OFFSET_UPDATE < FOOTPRINT <
+#       FREE_OLD）。它的消费者是"执行整理的宿主/90 在落盘前自检"与包内用例；`tools/stfs_use.c`
+#       今天只有一行注释提到它。这类判据函数**不该**为了变绿被业务路径硬调 —— 那是假接线。
+#
+# ⚠️ 纪律提醒（照 `stfs_ea_host_serve` 的先例）：**登记 ≠ 完成**。上面 A 类 8 条是真缺口，
+# 谁把它们读成"已经接上了"，谁就在下一轮把缺口藏起来。
+stfs_alloc_pick
+stfs_blk_alloc_cooling_diag
+stfs_blk_alloc_set_cooling_probe
+stfs_defrag_block_cooled
+stfs_defrag_block_footprinted
+stfs_defrag_trace_order_ok
+stfs_delayed_release_cooled
+stfs_evaporate_footprinted
+stfs_free_footprinted
+stfs_journal_event_backlog
+stfs_journal_event_drain_forget
+stfs_journal_event_drain_init
+stfs_journal_event_drain_pass
+stfs_journal_replay_wired
+stfs_journal_window_status
+stfs_reserve_reclaim_eval
+stfs_xf_commit_durable
+stfs_xf_log_bind
+stfs_xf_replay_run
+stfs_xf_table_rebuild_from_replay
+
+# ══════════════════════════════════════════════════════════════════════
+# 【A 类 · 2026-11-13 补登：80 卷级装配面 9 条 + 90 对外面 3 条】
+# 三件式（设计裁定 B）：符号 | 消费者应该是谁（包 + 具体函数/路径） | 归属包 + 时点。
+# 为什么是 +12 而不是接线：12 条全在**别的包**里落点（05 / 40），本批无人可造真实调用点；
+# 造了就是"为变绿造调用"。登记 ≠ 完成——谁把这 12 行读成"已经接上了"，谁就在下一轮把缺口藏起来。
+# ══════════════════════════════════════════════════════════════════════
+#   · stfs_tl_volume_read
+#       消费者：05-API装配层 `ea_file_get_attr`（`assembly.c`，今天直调 `stfs_meta_file_get_attr`）
+#       归属/时点：lib-05；时点=05 读路径批次（前提：`block_read` 有真实实现＝读父日志条目簇；命中只读块、不问用户态）
+stfs_tl_volume_read
+#   · stfs_tl_volume_stage
+#       消费者：05 的写提交闸门（`ea_txn_commit_ex` 一带）
+#       归属/时点：lib-05；时点=05 写路径批次（前提：暂存位生命周期归 05，未提交条目不许跨事务存活）
+stfs_tl_volume_stage
+#   · stfs_tl_volume_commit
+#       消费者：同上（提交动作）
+#       归属/时点：lib-05；时点=同上（前提：暂存位空 ⇒ `NOT_FOUND`，不许静默成功）
+stfs_tl_volume_commit
+#   · stfs_tl_volume_abort
+#       消费者：同上（回滚动作）
+#       归属/时点：lib-05；时点=同上（前提：回滚幂等）
+stfs_tl_volume_abort
+#   · stfs_tl_volume_invalidate
+#       消费者：05 提交成功后的**权威递增**（今天由 40 内部推进世代）
+#       归属/时点：lib-05；时点=05 提交路径批次（前提：40 把"推进世代"交还装配层；这条不经通知通道，与 `subject_invalidate` 分开）
+stfs_tl_volume_invalidate
+#   · stfs_tl_volume_bind_ring
+#       消费者：05 的 `batch_open` 适配器（`stfs.h` vtable 成员；今天 `supports_batch = 0` 如实降级，`assembly.c`）
+#       归属/时点：lib-05；时点=05 E3 数据面批次（前提：ring 内存由调用方给、`capacity` 为 2 的幂）
+stfs_tl_volume_bind_ring
+#   · stfs_tl_volume_batch_begin
+#       消费者：同上（生产者占位 `WRITING`）
+#       归属/时点：lib-05；时点=同上（前提：未挂 ring ⇒ `NOT_READY`）
+stfs_tl_volume_batch_begin
+#   · stfs_tl_volume_batch_commit
+#       消费者：同上（发布 `COMMITTED`）
+#       归属/时点：lib-05；时点=同上
+stfs_tl_volume_batch_commit
+#   · stfs_tl_volume_batch_abort
+#       消费者：同上（`ABORTED`，槽位可复用）
+#       归属/时点：lib-05；时点=同上
+stfs_tl_volume_batch_abort
+#   · stfs_prog_detect / stfs_prog_mark_resolve / stfs_prog_mark_subtree_subjects
+#       ★ 归属更正（2026-11-13）：原写"消费者 = 40 的 dir_create / dir_set_program_folder" —— **方向错了**。
+#       COORDINATION.md §1.1 只允许向上依赖（40 可依赖 30；反向禁止），实测 40 的 build.py 依赖 = [20, 30]，
+#       **不含 90**；90 在 40 之上（依赖 70/50/20/30）。⇒ 今天**没有任何包能合法调用 90 的公开面**，
+#       唯一合法消费者是 **05（装配层）**：05 用 90 算出决策，把结果当**参数**传给 40 ——
+#       而 40 的 stfs_meta_dir_create() 本来就收 program_folder_set / program_folder 参数 ⇒ 方向是通的。
+#       归属/时点：lib-05 装配批次。
+#       stfs_prog_mark_entry_type 另有一个**前提裁定**（v1.24.0）：
+#       "三态 -> type 字节"的映射必须只有一份（在 90）⇒ 由 40 的父日志写入面**新增 type 字节入参**、05 算好传下去；
+#       **不许**把映射下沉到 40（那是第二份口径，且违反依赖方向）。
+stfs_prog_detect
+stfs_prog_mark_resolve
+stfs_prog_mark_subtree_subjects
+
+# ══════════════════════════════════════════════════════════════════════
+# 【A 类 · 2026-11-13 补登：05 的"同值通道"两条】
+# 三件式（设计裁定 B）。这两条不是"没人要"，是**同一事实的两条通道**：
+#   库内函数 `stfs_ea_main_bytes()` / `stfs_ea_aux_bytes()`，库外同值字段
+#   `library_info.volume_ctx_bytes` / `aux_ctx_bytes` —— 驱动今天走的就是后者。
+# ══════════════════════════════════════════════════════════════════════
+#   · stfs_ea_main_bytes
+#       消费者：**库外消费者应当用 `library_info.volume_ctx_bytes`**（驱动已这么做：`windows-driver/stfs_win.c`
+#               问 `li.volume_ctx_bytes` 分配挂载上下文，等于本函数；`cement/examples/hello.c` 同）。
+#               直接链接 05、不取 API 表的集成层才需要这个函数——今天没有这样的集成层。
+#       归属/时点：lib-05；时点=出现"直接链接 05、不取 API 表"的集成层（或永不 ⇒ 判长期内部面，
+#                 但理由必须写"同值通道已存在"，不许写"暂时没人用"）。
+stfs_ea_main_bytes
+#   · stfs_ea_aux_bytes
+#       消费者：同上——库外同值字段是 `library_info.aux_ctx_bytes`（80 的 per-volume 实例尺寸，填公式不填死数）；
+#               今天驱动只取主区、尚未启用 aux ⇒ 库外直接消费者为 0，但**通道已存在**。
+#       归属/时点：lib-05；时点=同上（aux 层由驱动启用时，走 `library_info.aux_ctx_bytes` 而非本函数）。
+stfs_ea_aux_bytes
+# ── lib-40 的 10 条（2026-11-13，维护者 派；三件式：符号 | 消费者应该是谁 | 归属包 + 时点）────────
+# 口径：本工具的「库内」只扫库包，**不含** tools/ 与 windows-driver/ ⇒ 下面每条都写了实测命中数。
+#   · stfs_meta_alloc_walk
+#       消费者：05 的 `alloc_walk` 适配器（今天接的是 `_ex` 变体 `ea_alloc_walk`）+ tools 的只读窗口播种
+#       事实：库内 05=2 命中（`_ex` 变体）；tools/stfs_use.c:1206 调 `_used` 变体；驱动 `stfs_win.c` 命中在注释
+#       归属/时点：lib-05；时点=v1.24.0 两形态合并（前提：`alloc_walk` 与 `_ex` 收成一个入口）
+stfs_meta_alloc_walk
+#   · stfs_meta_alloc_walk_paged
+#       消费者：05 的 `alloc_walk` 分页形态（驱动侧预重构已完成，等 05 装配主表）
+#       事实：库内 05=0、tools=0；windows-driver 命中在 README 登记行（原文「等 05 装配主表 alloc_walk」）
+#       归属/时点：lib-05；时点=v1.24.0（前提：05 采用不透明令牌游标，不用簇号）
+stfs_meta_alloc_walk_paged
+#   · stfs_meta_dir_load
+#       消费者：05 的 `dir_enum` / `dir_open` 薄适配器（读一块目录载荷）
+#       事实：库内 40 有 20 处命中，**全是同族前缀匹配**（`_ex` / `_chunk`）与声明；`stfs_meta_dir_load` 本身无调用者
+#       归属/时点：lib-05；时点=05 E3 数据面批次
+#   · stfs_meta_lease_query
+#       消费者：驱动的挂载冲突诊断（`STFS_ERR_VOLUME_LEASED` 时回答「谁持有租约、何时过期」）
+#       事实：库内 05=0、tools=0、drivers=0（R8-L2 的 owner 租约已落 40，诊断面还没人调）
+#       归属/时点：drv-win + drv-linux；时点=R8-L2 的 E2E（第二写者被拒时要能说出持有者）
+stfs_meta_lease_query
+#   · stfs_meta_pack_create
+#       消费者：05 的 pack 适配器（B2 小文件合并的公开面）
+#       事实：库内 05=0、tools=0、drivers=0；40 内部 pack 路径走的是别的入口（`pack_absorb`）
+#       归属/时点：lib-05；时点=v1.24.0（前提：API 先有 pack 成员，避免造死代码）
+#   · stfs_meta_pack_release
+#       消费者：05 的 pack 适配器（解散/归还整包，走 B10 冷却通道）
+#       事实：库内 05=0、tools=0、drivers=0
+#       归属/时点：lib-05；时点=同上（与 `pack_create` 同一批）
+#   · stfs_meta_tree_delete
+#       消费者：驱动的删除路径（`IRP_MJ_SET_INFORMATION` 删目录 ⇒ 整树标记，O(1) 一次提交）
+#       事实：库内 05=0、tools=0、drivers=0（裁定 1 的 40 侧已落 + 负对照，驱动侧还没接）
+#       归属/时点：drv-win + drv-linux；时点=裁定 1 的驱动侧接线（前提：驱动用「标记后空闲渗透」替代同步递归删除）
+stfs_meta_tree_delete
+#   · stfs_meta_tree_penetrate_schedule（2026-11-13，裁定 §1 后半句 40 侧）
+#       消费者：驱动/05 的**空闲回路**（每一拍调一次：回读盘上进度 → 定批次号 → 跑一轮 → 留痕）
+#       事实：库内 05=0、tools=0、drivers=0（40 内只有调度器自己 + 用例 test_tree_penetrate_schedule）
+#       归属/时点：drv-win + drv-linux + 05；时点=空闲渗透接线批次（前提：05 把 50 的
+#         penetrate_progress / penetrate_note 以回调交进来 —— 40 不 include 50 的头）
+#   · stfs_meta_txn_volume
+#       消费者：05 的 `txn_commit` / `txn_abort` **无卷句柄**形态（API 只给 `txn_id` ⇒ 需要 id→卷 解析）
+#       事实：库内 05=0、tools=0、drivers=0；40 内部由 `stfs_meta_txn_reg_attach` 维护登记表（容量 8）
+#       归属/时点：lib-05；时点=v1.24.0（前提：05 维护 `txn_id → volume` 登记；不 deprecate API 的卷-less 形态）
+stfs_meta_txn_volume
+
+# ── A0 的 5 条（2026-11-13，drv-win 代登记；维护者 派「A0 五条台账」）──────────────
+# 口径：本工具只扫库包（A0 是库包），但 A0 的 test/ 与 test_* 被 _is_test() 排除
+# ⇒ 这五条剥注释后只剩「定义 + 声明」。
+# 一条事实解释全部五条：这五个是 A0 的「**进程边界**」形态——核心操作由调用方注入
+# （stfs_win_core_ops_t），因此它们**天生没有内核侧消费者**。
+#   windows-driver/drvbuild.py:75 明写 adapter.c「不编：内核里没有对端」，
+#   :78 A0_SRCS 只有 path_win.c + semantics.c。
+# ⇒ 消费者只能是用户态宿主，而用户态宿主（AC-A0.1 进程边界）尚未存在 ⇒ 归 A0，不归驱动。
+#   · stfs_win_enum_step
+#       消费者：用户态宿主的目录遍历入口（AC-A0.9：游标归调用方，本函数只透传）。
+#               内核侧等价值已存在且**不经过它**：驱动用 path_win 纯函数 + v1 表 dir_enum 成员。
+#       事实：库内 A0 共 25 处命中，剥注释后 = 定义 adapter.c:17 + 声明 stfs_winmap.h:135
+#             + A0 自己的 test_adapter.c / test_ipc_client.c；tools/、windows-driver/ 均 0 调用。
+#       归属/时点：A0-Windows集成层；时点=用户态宿主落地（AC-A0.1 进程边界）。
+stfs_win_enum_step
+#   · stfs_win_flush
+#       消费者：用户态宿主的 FlushFileBuffers 入口（AC-A0.12：恒传 sync=1、句柄透传）。
+#               内核侧 flush 走 v1 表 volume_flush，不需要本函数。
+#       事实：剥注释后 = 定义 adapter.c:52 + 声明 stfs_winmap.h:145 + A0 两个 test；drivers=0。
+#       归属/时点：A0-Windows集成层；时点=同上。
+stfs_win_flush
+#   · stfs_win_map_open_flags
+#       消费者：用户态重定向器处理 **Win32** 打开请求时。
+#               **驱动侧明确不接**：它吃 Win32 dwCreationDisposition(1..5)，内核 IRP 给的是
+#               NT CreateDisposition(0..5)，值域错位一格，"接上就错"（A0 README:41 / D-38）。
+#       事实：剥注释后 = 定义 semantics.c:19 + 声明 stfs_winmap.h:77 + A0 test_winmap.c；
+#             drivers=0，且**应当保持 0**。
+#       归属/时点：A0-Windows集成层；时点=用户态重定向器落地。
+#                  **不得以"零消费者"为由把它接进内核**——那不是补债，是制造错误。
+stfs_win_map_open_flags
+#   · stfs_win_ipc_attach_default
+#       消费者：用户态客户端进程——把 stfs_query_interface 取回的 05 装配表填进
+#               stfs_win_core_t（直连形态）。内核侧不取表：驱动直接持有 stfs_kernel_v1_t。
+#       事实：剥注释后 = 定义 ipc_client.c:106 + 声明 stfs_winmap.h:267 + A0 test_ipc_client.c；drivers=0。
+#       归属/时点：A0-Windows集成层；时点=同上。
+stfs_win_ipc_attach_default
+#   · stfs_win_require_case_caps
+#       消费者：用户态挂载前的能力协商（对端自报 peer.impl_caps）。
+#               内核侧同判断已由 v1 表 caps 位承担（STFS_CAP_CASE_INSENSITIVE|_PRESERVING）。
+#       事实：剥注释后 = 定义 adapter.c:71 + 声明 stfs_winmap.h:164 + A0 两个 test；
+#             **ipc_client.c:78 那处是注释**（"* 而且 peer.impl_caps 是…"），不计；drivers=0。
+#       归属/时点：A0-Windows集成层；时点=同上。
+stfs_win_require_case_caps
+# ⇒ 五条共同结论：不是"没人要"，是"消费者在另一侧（用户态）"；内核侧等价值已由
+#   v1 表与纯函数覆盖 ⇒ 这五条**不构成驱动侧接线债务**，驱动侧无动作。

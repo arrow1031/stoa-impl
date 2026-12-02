@@ -1,0 +1,96 @@
+; stfs.inf — StFS 驱动包（**生产形态**：FSD 服务 + PDO-backed volume provider bus）
+; ============================================================================
+; 与 windows-format/stfs.inf 的关系（两份文件、两种用途，别混）：
+;   · windows-format/stfs.inf = e2e 当前消费的**测试/自举包**（root\StfsVolume devnode，
+;     只为让 provider 服务加载 + B6 provider 证据；它**不产生卷身份**）。
+;   · 本文件 = 最终驱动包的**目标形态**：provider 以 **bus** 身份出现
+;     （root\StfsBus），真正的卷由驱动在 bus 下枚举 child PDO + 卷 FDO 产生，
+;     MOUNTDEV 注册在 child PDO 上（见 B6-NATIVE-VOLUME-PLAN.md 与
+;     F:/Workspace/.tools/volid-REQUEST-stfs_win.md）。
+;
+; 为什么必须是 bus 而不是 root 卷 devnode：
+;   Windows 只为"卷 devnode"建 \\?\Volume{GUID}、写 Get-Partition.AccessPaths。
+;   0x7F 是冻结的自定义 MBR 类型，volmgr 不会为它建 STORAGE\Volume devnode；
+;   一个 root 枚举的假设备只能被 MountMgr 问两句，永远不会成为那个分区的卷。
+;   bus-enumerated child PDO 是 Windows 允许的"我们自己枚举卷设备"的官方形状
+;   （WinBtrfs 同构），且 child 不需要 INF 硬件 ID。
+;
+; 安装（测试签名就绪后）：
+;   pnputil /add-driver windows-driver\stfs.inf /install
+;   devcon install windows-driver\stfs.inf root\StfsBus
+; 验证：
+;   pnputil /enum-devices /deviceids root\StfsBus
+;   Get-PnpDevice -InstanceId 'ROOT\STFSBUS\*'
+; 注意：在 R1（child PDO）落地前，本 INF 只应装机验证"服务/bus devnode 可启动"，
+;       不得拿它替代 windows-format\stfs.inf 进 e2e；否则 B6 provider 判据会找不到
+;       它期待的 root\StfsVolume 实例（verify 冻结，不在本条线改动范围）。
+
+[Version]
+Signature   = "$Windows NT$"
+Class       = System
+ClassGuid   = {4D36E97D-E325-11CE-BFC1-08002BE10318}
+Provider    = %ProviderName%
+CatalogFile = stfs.cat
+DriverVer   = 11/08/2026,1.1.0.0
+
+[DestinationDirs]
+DefaultDestDir = 12            ; %SystemRoot%\System32\drivers
+
+[SourceDisksNames]
+1 = %DiskName%,,,
+
+[SourceDisksFiles]
+stfs.sys = 1
+stfs-fsd.sys = 1
+
+; ---- FSD 服务（非 PnP；必须在媒体出现前注册）-------------------------------
+[DefaultInstall]
+CopyFiles = Stfs.DriverFiles
+
+[DefaultInstall.Services]
+AddService = stfs, 0x00000002, Stfs.Service
+
+[Stfs.DriverFiles]
+stfs.sys,,,0x00000004          ; provider/bus image
+stfs-fsd.sys,,,0x00000004      ; FSD image（同源，不同 loader module）
+
+[Stfs.Service]
+DisplayName    = %Stfs.ServiceDesc%
+ServiceType    = 0x00000002    ; SERVICE_FILE_SYSTEM_DRIVER
+StartType      = 0x00000001    ; SERVICE_SYSTEM_START（DriverEntry 里 IoRegisterFileSystem）
+ErrorControl   = 0x00000001
+ServiceBinary  = %12%\stfs-fsd.sys
+LoadOrderGroup = File System
+
+; ---- provider bus（PnP 函数驱动；child PDO 由驱动自己枚举）-------------------
+; 同一 .sys 两个服务身份，驱动按 RegistryPath 末尾服务名区分角色（stfsvol = provider）。
+; bus FDO 只做三件事：持有 root PDO、应答 BusRelations、管理 child 生命周期。
+; **不**在这里声明任何 MOUNTDEV/Volume 接口：接口必须由 child PDO 在运行时注册。
+[Manufacturer]
+%ProviderName% = StfsModels, NTamd64
+
+[StfsModels.NTamd64]
+%StfsBusDesc% = StfsBus_Install, root\StfsBus
+; ★B-FSD（task-19）：IoReportRootDevice 的自动 Hardware ID = ROOT\<服务名>。
+;   ROOT\STFS 由 FSD 自报，绑到 stfsvol（type 1）建 bus；ROOT\STFSVOL 留给 provider 自报兜底。
+%StfsBusDesc% = StfsBus_Install, root\stfs
+%StfsBusDesc% = StfsBus_Install, root\stfsvol
+
+[StfsBus_Install]
+CopyFiles = Stfs.DriverFiles
+
+[StfsBus_Install.Services]
+AddService = stfsvol, 0x00000002, StfsVol.Service
+
+[StfsVol.Service]
+DisplayName    = %StfsBusDesc%
+ServiceType    = 0x00000001    ; SERVICE_KERNEL_DRIVER（PnP 函数驱动）
+StartType      = 0x00000003    ; SERVICE_DEMAND_START
+ErrorControl   = 0x00000001
+ServiceBinary  = %12%\stfs.sys
+
+[Strings]
+ProviderName     = "StFS Project"
+DiskName         = "StFS Driver Package"
+Stfs.ServiceDesc = "StFS 文件系统驱动"
+StfsBusDesc      = "StFS Volume Provider Bus"

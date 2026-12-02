@@ -1,0 +1,691 @@
+{
+  "generated": "2026-11-20 12:35:27",
+  "zig": "F:\\Workspace\\.tools\\ziglang\\zig.exe",
+  "carriers": [
+    "A",
+    "B",
+    "C"
+  ],
+  "suites": [
+    "40",
+    "05",
+    "wm",
+    "wmr"
+  ],
+  "rows": [
+    {
+      "carrier": "A",
+      "carrier_label": "宿主 x86_64 (Windows)",
+      "suite": "40",
+      "verdict": "通过",
+      "exit_code": 0,
+      "detail": "3285 项检查 / 0 项失败（AC 标记 11 个，520 行，md5=3e55c1e3a9c6）",
+      "conclusion": {
+        "exit_code": 0,
+        "md5": "3e55c1e3a9c6ab34046c75baa402930e",
+        "bytes": 54053,
+        "lines": 520,
+        "checks": 3285,
+        "fails_summary": 0,
+        "fail_lines": 0,
+        "ac_markers": 11
+      },
+      "error": null
+    },
+    {
+      "carrier": "A",
+      "carrier_label": "宿主 x86_64 (Windows)",
+      "suite": "05",
+      "verdict": "通过",
+      "exit_code": 0,
+      "detail": "FAIL 行 0，见 OK 行，md5=91837e2cd747",
+      "conclusion": {
+        "exit_code": 0,
+        "md5": "91837e2cd7473ca21eefac74a1225391",
+        "bytes": 1915,
+        "lines": 19,
+        "fail_lines": 0,
+        "ok_line": true
+      },
+      "error": null
+    },
+    {
+      "carrier": "A",
+      "carrier_label": "宿主 x86_64 (Windows)",
+      "suite": "wm",
+      "verdict": "通过",
+      "exit_code": 0,
+      "detail": "ring done=20000/20000 viol=0 fail=0 | SB=0/4000 | NEG viol=0 | POS viol=0 | mode=release/acquire",
+      "conclusion": {
+        "exit_code": 0,
+        "md5": "36f1610582fc56dd96702f6e58cab5b9",
+        "bytes": 433,
+        "lines": 23,
+        "WM_RING_ITERS": 20000,
+        "WM_RING_PRODUCED": 20000,
+        "WM_RING_DONE": 20000,
+        "WM_RING_VIOL": 0,
+        "WM_RING_FAIL": 0,
+        "WM_RING_MISMATCH": 0,
+        "WM_SB_ROUNDS": 4000,
+        "WM_SB_VIOL": 0,
+        "WM_NEG_ITERS": 300000,
+        "WM_NEG_VIOL": 0,
+        "WM_NEG_SPINOUT": 0,
+        "WM_POS_ITERS": 300000,
+        "WM_POS_VIOL": 0,
+        "WM_POS_SPINOUT": 0,
+        "WM_RING_FIRST": "seq0/off0/got0/want0",
+        "WM_NEG_FIRST": "round0/word0",
+        "WM_POS_FIRST": "round0/word0",
+        "WM_MODE": "release/acquire",
+        "done": true
+      },
+      "error": null
+    },
+    {
+      "carrier": "B",
+      "carrier_label": "Linux x86_64 客机",
+      "suite": "40",
+      "verdict": "通过",
+      "exit_code": 0,
+      "detail": "3285 项检查 / 0 项失败（AC 标记 11 个，520 行，md5=3e55c1e3a9c6）",
+      "conclusion": {
+        "exit_code": 0,
+        "md5": "3e55c1e3a9c6ab34046c75baa402930e",
+        "bytes": 54053,
+        "lines": 520,
+        "fails": 0,
+        "checks": 3285,
+        "fails_summary": 0,
+        "fail_lines": 0,
+        "ac_markers": 11
+      },
+      "error": null
+    },
+    {
+      "carrier": "B",
+      "carrier_label": "Linux x86_64 客机",
+      "suite": "05",
+      "verdict": "通过",
+      "exit_code": 0,
+      "detail": "FAIL 行 0，见 OK 行，md5=91837e2cd747",
+      "conclusion": {
+        "exit_code": 0,
+        "md5": "91837e2cd7473ca21eefac74a1225391",
+        "bytes": 1915,
+        "lines": 19,
+        "fails": 0,
+        "fail_lines": 0,
+        "ok_line": true
+      },
+      "error": null
+    },
+    {
+      "carrier": "B",
+      "carrier_label": "Linux x86_64 客机",
+      "suite": "wm",
+      "verdict": "通过",
+      "exit_code": 0,
+      "detail": "ring done=20000/20000 viol=0 fail=0 | SB=23/4000 | NEG viol=0 | POS viol=0 | mode=release/acquire",
+      "conclusion": {
+        "exit_code": 0,
+        "md5": "70bf05727fe154b270638fb5e339b6b8",
+        "bytes": 434,
+        "lines": 23,
+        "fails": 0,
+        "WM_RING_ITERS": 20000,
+        "WM_RING_PRODUCED": 20000,
+        "WM_RING_DONE": 20000,
+        "WM_RING_VIOL": 0,
+        "WM_RING_FAIL": 0,
+        "WM_RING_MISMATCH": 0,
+        "WM_SB_ROUNDS": 4000,
+        "WM_SB_VIOL": 23,
+        "WM_NEG_ITERS": 300000,
+        "WM_NEG_VIOL": 0,
+        "WM_NEG_SPINOUT": 0,
+        "WM_POS_ITERS": 300000,
+        "WM_POS_VIOL": 0,
+        "WM_POS_SPINOUT": 0,
+        "WM_RING_FIRST": "seq0/off0/got0/want0",
+        "WM_NEG_FIRST": "round0/word0",
+        "WM_POS_FIRST": "round0/word0",
+        "WM_MODE": "release/acquire",
+        "done": true
+      },
+      "error": null
+    },
+    {
+      "carrier": "B",
+      "carrier_label": "Linux x86_64 客机",
+      "suite": "wmr",
+      "verdict": "通过",
+      "exit_code": 0,
+      "detail": "ring done=20000/20000 viol=0 fail=0 | SB=632/4000 | NEG viol=0 | POS viol=0 | mode=RELAXED-对照趟",
+      "conclusion": {
+        "exit_code": 0,
+        "md5": "1ac5718276745ba637148661aa891a5f",
+        "bytes": 437,
+        "lines": 23,
+        "fails": 0,
+        "WM_RING_ITERS": 20000,
+        "WM_RING_PRODUCED": 20000,
+        "WM_RING_DONE": 20000,
+        "WM_RING_VIOL": 0,
+        "WM_RING_FAIL": 0,
+        "WM_RING_MISMATCH": 0,
+        "WM_SB_ROUNDS": 4000,
+        "WM_SB_VIOL": 632,
+        "WM_NEG_ITERS": 300000,
+        "WM_NEG_VIOL": 0,
+        "WM_NEG_SPINOUT": 0,
+        "WM_POS_ITERS": 300000,
+        "WM_POS_VIOL": 0,
+        "WM_POS_SPINOUT": 0,
+        "WM_RING_FIRST": "seq0/off0/got0/want0",
+        "WM_NEG_FIRST": "round0/word0",
+        "WM_POS_FIRST": "round0/word0",
+        "WM_MODE": "RELAXED-对照趟",
+        "done": true
+      },
+      "error": null
+    },
+    {
+      "carrier": "C",
+      "carrier_label": "Linux aarch64 客机（弱内存序）",
+      "suite": "40",
+      "verdict": "通过",
+      "exit_code": 0,
+      "detail": "3285 项检查 / 0 项失败（AC 标记 11 个，520 行，md5=3e55c1e3a9c6）",
+      "conclusion": {
+        "exit_code": 0,
+        "md5": "3e55c1e3a9c6ab34046c75baa402930e",
+        "bytes": 54053,
+        "lines": 520,
+        "fails": 0,
+        "checks": 3285,
+        "fails_summary": 0,
+        "fail_lines": 0,
+        "ac_markers": 11
+      },
+      "error": null
+    },
+    {
+      "carrier": "C",
+      "carrier_label": "Linux aarch64 客机（弱内存序）",
+      "suite": "05",
+      "verdict": "通过",
+      "exit_code": 0,
+      "detail": "FAIL 行 0，见 OK 行，md5=91837e2cd747",
+      "conclusion": {
+        "exit_code": 0,
+        "md5": "91837e2cd7473ca21eefac74a1225391",
+        "bytes": 1915,
+        "lines": 19,
+        "fails": 0,
+        "fail_lines": 0,
+        "ok_line": true
+      },
+      "error": null
+    },
+    {
+      "carrier": "C",
+      "carrier_label": "Linux aarch64 客机（弱内存序）",
+      "suite": "wm",
+      "verdict": "通过",
+      "exit_code": 0,
+      "detail": "ring done=20000/20000 viol=0 fail=0 | SB=0/4000 | NEG viol=0 | POS viol=0 | mode=release/acquire",
+      "conclusion": {
+        "exit_code": 0,
+        "md5": "36f1610582fc56dd96702f6e58cab5b9",
+        "bytes": 433,
+        "lines": 23,
+        "fails": 0,
+        "WM_RING_ITERS": 20000,
+        "WM_RING_PRODUCED": 20000,
+        "WM_RING_DONE": 20000,
+        "WM_RING_VIOL": 0,
+        "WM_RING_FAIL": 0,
+        "WM_RING_MISMATCH": 0,
+        "WM_SB_ROUNDS": 4000,
+        "WM_SB_VIOL": 0,
+        "WM_NEG_ITERS": 300000,
+        "WM_NEG_VIOL": 0,
+        "WM_NEG_SPINOUT": 0,
+        "WM_POS_ITERS": 300000,
+        "WM_POS_VIOL": 0,
+        "WM_POS_SPINOUT": 0,
+        "WM_RING_FIRST": "seq0/off0/got0/want0",
+        "WM_NEG_FIRST": "round0/word0",
+        "WM_POS_FIRST": "round0/word0",
+        "WM_MODE": "release/acquire",
+        "done": true
+      },
+      "error": null
+    },
+    {
+      "carrier": "C",
+      "carrier_label": "Linux aarch64 客机（弱内存序）",
+      "suite": "wmr",
+      "verdict": "通过",
+      "exit_code": 0,
+      "detail": "ring done=20000/20000 viol=0 fail=0 | SB=0/4000 | NEG viol=0 | POS viol=0 | mode=RELAXED-对照趟",
+      "conclusion": {
+        "exit_code": 0,
+        "md5": "b2e036f647807f89c8769b8188acd873",
+        "bytes": 435,
+        "lines": 23,
+        "fails": 0,
+        "WM_RING_ITERS": 20000,
+        "WM_RING_PRODUCED": 20000,
+        "WM_RING_DONE": 20000,
+        "WM_RING_VIOL": 0,
+        "WM_RING_FAIL": 0,
+        "WM_RING_MISMATCH": 0,
+        "WM_SB_ROUNDS": 4000,
+        "WM_SB_VIOL": 0,
+        "WM_NEG_ITERS": 300000,
+        "WM_NEG_VIOL": 0,
+        "WM_NEG_SPINOUT": 0,
+        "WM_POS_ITERS": 300000,
+        "WM_POS_VIOL": 0,
+        "WM_POS_SPINOUT": 0,
+        "WM_RING_FIRST": "seq0/off0/got0/want0",
+        "WM_NEG_FIRST": "round0/word0",
+        "WM_POS_FIRST": "round0/word0",
+        "WM_MODE": "RELAXED-对照趟",
+        "done": true
+      },
+      "error": null
+    }
+  ],
+  "consistency": {
+    "40": {
+      "comparable": true,
+      "same": true,
+      "verdicts": {
+        "A": "通过",
+        "B": "通过",
+        "C": "通过"
+      },
+      "diff": [],
+      "not_run": []
+    },
+    "05": {
+      "comparable": true,
+      "same": true,
+      "verdicts": {
+        "A": "通过",
+        "B": "通过",
+        "C": "通过"
+      },
+      "diff": [],
+      "not_run": []
+    },
+    "wm": {
+      "comparable": true,
+      "same": true,
+      "verdicts": {
+        "A": "通过",
+        "B": "通过",
+        "C": "通过"
+      },
+      "diff": [],
+      "not_run": []
+    },
+    "wmr": {
+      "comparable": true,
+      "same": true,
+      "verdicts": {
+        "B": "通过",
+        "C": "通过"
+      },
+      "diff": [],
+      "not_run": []
+    }
+  },
+  "all_same": true,
+  "static": {
+    "ring": {
+      "asm": "verify/carrier-build/asm/ring.aarch64.s",
+      "ok": true,
+      "funcs": {
+        "stfs_tl_ring_init": {
+          "barrier_count": 0,
+          "barriers": [],
+          "insn_lines": 166
+        },
+        "stfs_tl_ring_slot_at": {
+          "barrier_count": 0,
+          "barriers": [],
+          "insn_lines": 81
+        },
+        "stfs_tl_ring_produce_begin": {
+          "barrier_count": 2,
+          "barriers": [
+            {
+              "n": 78,
+              "op": "ldar",
+              "text": "ldar\tw10, [x10]"
+            },
+            {
+              "n": 146,
+              "op": "stlr",
+              "text": "stlr\tw11, [x10]"
+            }
+          ],
+          "insn_lines": 224
+        },
+        "stfs_tl_ring_produce_commit": {
+          "barrier_count": 2,
+          "barriers": [
+            {
+              "n": 71,
+              "op": "ldar",
+              "text": "ldar\tw9, [x9]"
+            },
+            {
+              "n": 96,
+              "op": "stlr",
+              "text": "stlr\tw10, [x9]"
+            }
+          ],
+          "insn_lines": 163
+        },
+        "stfs_tl_ring_produce_abort": {
+          "barrier_count": 2,
+          "barriers": [
+            {
+              "n": 52,
+              "op": "ldar",
+              "text": "ldar\tw9, [x9]"
+            },
+            {
+              "n": 73,
+              "op": "stlr",
+              "text": "stlr\tw9, [x8]"
+            }
+          ],
+          "insn_lines": 128
+        },
+        "stfs_tl_ring_consume": {
+          "barrier_count": 1,
+          "barriers": [
+            {
+              "n": 81,
+              "op": "ldar",
+              "text": "ldar\tw10, [x10]"
+            }
+          ],
+          "insn_lines": 173
+        },
+        "stfs_tl_ring_ack": {
+          "barrier_count": 2,
+          "barriers": [
+            {
+              "n": 52,
+              "op": "ldar",
+              "text": "ldar\tw9, [x9]"
+            },
+            {
+              "n": 71,
+              "op": "stlr",
+              "text": "stlr\tw10, [x8]"
+            }
+          ],
+          "insn_lines": 2239
+        }
+      }
+    },
+    "wm_probe": {
+      "asm": "verify/carrier-build/asm/wm_probe.aarch64.s",
+      "ok": true,
+      "funcs": {
+        "main": {
+          "barrier_count": 0,
+          "barriers": [],
+          "insn_lines": 994
+        },
+        "ring_producer": {
+          "barrier_count": 0,
+          "barriers": [],
+          "insn_lines": 270
+        },
+        "ring_consumer": {
+          "barrier_count": 0,
+          "barriers": [],
+          "insn_lines": 507
+        },
+        "sb_t0": {
+          "barrier_count": 0,
+          "barriers": [],
+          "insn_lines": 130
+        },
+        "sb_t1": {
+          "barrier_count": 0,
+          "barriers": [],
+          "insn_lines": 108
+        },
+        "np_producer_neg": {
+          "barrier_count": 0,
+          "barriers": [],
+          "insn_lines": 144
+        },
+        "np_consumer_neg": {
+          "barrier_count": 0,
+          "barriers": [],
+          "insn_lines": 358
+        },
+        "np_producer_pos": {
+          "barrier_count": 2,
+          "barriers": [
+            {
+              "n": 77,
+              "op": "stlr",
+              "text": "stlr\tw8, [x0]"
+            },
+            {
+              "n": 88,
+              "op": "ldar",
+              "text": "ldar\tw12, [x12]"
+            }
+          ],
+          "insn_lines": 145
+        },
+        "np_consumer_pos": {
+          "barrier_count": 2,
+          "barriers": [
+            {
+              "n": 66,
+              "op": "ldar",
+              "text": "ldar\tw4, [x0]"
+            },
+            {
+              "n": 313,
+              "op": "stlr",
+              "text": "stlr\tw8, [x3]"
+            }
+          ],
+          "insn_lines": 349
+        },
+        "np_prod_thread": {
+          "barrier_count": 0,
+          "barriers": [],
+          "insn_lines": 42
+        },
+        "np_cons_thread": {
+          "barrier_count": 0,
+          "barriers": [],
+          "insn_lines": 41
+        },
+        "g_ring_iters": {
+          "barrier_count": 0,
+          "barriers": [],
+          "insn_lines": 5
+        },
+        "g_sb_rounds": {
+          "barrier_count": 0,
+          "barriers": [],
+          "insn_lines": 5
+        },
+        "g_np_iters": {
+          "barrier_count": 0,
+          "barriers": [],
+          "insn_lines": 5857
+        }
+      }
+    },
+    "wm_probe_relaxed": {
+      "asm": "verify/carrier-build/asm/wm_probe_relaxed.aarch64.s",
+      "ok": true,
+      "funcs": {
+        "main": {
+          "barrier_count": 0,
+          "barriers": [],
+          "insn_lines": 994
+        },
+        "ring_producer": {
+          "barrier_count": 0,
+          "barriers": [],
+          "insn_lines": 270
+        },
+        "ring_consumer": {
+          "barrier_count": 0,
+          "barriers": [],
+          "insn_lines": 507
+        },
+        "sb_t0": {
+          "barrier_count": 0,
+          "barriers": [],
+          "insn_lines": 130
+        },
+        "sb_t1": {
+          "barrier_count": 0,
+          "barriers": [],
+          "insn_lines": 108
+        },
+        "np_producer_neg": {
+          "barrier_count": 0,
+          "barriers": [],
+          "insn_lines": 144
+        },
+        "np_consumer_neg": {
+          "barrier_count": 0,
+          "barriers": [],
+          "insn_lines": 358
+        },
+        "np_producer_pos": {
+          "barrier_count": 0,
+          "barriers": [],
+          "insn_lines": 144
+        },
+        "np_consumer_pos": {
+          "barrier_count": 0,
+          "barriers": [],
+          "insn_lines": 346
+        },
+        "np_prod_thread": {
+          "barrier_count": 0,
+          "barriers": [],
+          "insn_lines": 42
+        },
+        "np_cons_thread": {
+          "barrier_count": 0,
+          "barriers": [],
+          "insn_lines": 41
+        },
+        "g_ring_iters": {
+          "barrier_count": 0,
+          "barriers": [],
+          "insn_lines": 5
+        },
+        "g_sb_rounds": {
+          "barrier_count": 0,
+          "barriers": [],
+          "insn_lines": 5
+        },
+        "g_np_iters": {
+          "barrier_count": 0,
+          "barriers": [],
+          "insn_lines": 5851
+        }
+      }
+    }
+  },
+  "carrier_runtime": {
+    "A": {
+      "label": "宿主 x86_64 (Windows)",
+      "accel": null,
+      "qemu_argv": null,
+      "guest_arch": null,
+      "guest_nproc": null,
+      "guest_release": null,
+      "qemu_exit": null,
+      "error": null
+    },
+    "B": {
+      "label": "Linux x86_64 客机",
+      "accel": "whpx",
+      "qemu_argv": [
+        "-accel",
+        "whpx",
+        "-machine",
+        "q35",
+        "-m",
+        "2048",
+        "-smp",
+        "4",
+        "-display",
+        "none",
+        "-serial",
+        "tcp:127.0.0.1:45512,server,nowait",
+        "-nic",
+        "user,model=virtio-net-pci",
+        "-cdrom",
+        "F:\\Workspace\\vm\\iso\\alpine-virt-3.24.2-x86_64.iso",
+        "-boot",
+        "order=d",
+        "-nodefaults",
+        "-vga",
+        "std"
+      ],
+      "guest_arch": "$(uname",
+      "guest_nproc": "4",
+      "guest_release": "$(cat",
+      "qemu_exit": 0,
+      "error": null
+    },
+    "C": {
+      "label": "Linux aarch64 客机（弱内存序）",
+      "accel": "tcg（QEMU 默认，未传 -accel）",
+      "qemu_argv": [
+        "-M",
+        "virt",
+        "-cpu",
+        "cortex-a72",
+        "-smp",
+        "4",
+        "-m",
+        "1024",
+        "-bios",
+        "F:\\Workspace\\.tools\\qemu\\share\\edk2-aarch64-code.fd",
+        "-display",
+        "none",
+        "-serial",
+        "tcp:127.0.0.1:45513,server,nowait",
+        "-drive",
+        "if=none,id=cd0,file=F:\\Workspace\\vm\\iso\\alpine-virt-3.24.2-aarch64.iso,media=cdrom,readonly=on",
+        "-device",
+        "virtio-blk-pci,drive=cd0,bootindex=0",
+        "-nic",
+        "user,model=virtio-net-pci"
+      ],
+      "guest_arch": "$(uname",
+      "guest_nproc": "4",
+      "guest_release": "$(cat",
+      "qemu_exit": 0,
+      "error": null
+    }
+  }
+}

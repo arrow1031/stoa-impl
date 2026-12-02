@@ -1,0 +1,67 @@
+# 库源清单（T20 用）：每行一个 <包目录>/<文件>.c，相对仓库根。
+# 由 verify/t20_build.sh 读取：拷成 linux-driver/lib_p<包号>_<文件>.c 并生成 libsrc.mk。
+#
+# ★ 推进纪律：**按包一批一批加**，每批跑一次看 undefined 少几个。
+#   一次全加的话，新出现的**编译错误**会和**链接错误**混在一起，又回到「读日志猜」。
+#   批次之间的行先注释掉（脚本跳过 # 开头的行），跑完一批再放开下一批。
+
+# ── 批次 0（已验证：C 侧零 error，lib_p05_assembly.o = 196848 B）──────────────
+05-API装配层/assembly.c
+
+# ── 批次 1（20）：stfs_sp_get_safepath_v1 ───────────────────────────────────
+20-兼容层与安全路径/safepath.c
+
+# ── 批次 2（30）：stfs_st_geometry_default / stfs_st_cluster_is_bad ─────────
+30-存储抽象层/storage.c
+30-存储抽象层/storage_badsector.c
+
+# ── 批次 3（70）：blk_alloc_reserve / blk_alloc_seal / compact_tail_gap ────
+70-文件块与分配/alloc_run.c
+70-文件块与分配/alloc_state.c
+70-文件块与分配/block.c
+
+# ── 批次 4（40，最大，最后加）：path_resolve / event_ack / file_ioctl / file_seek
+#   注意：40 的 .c 互相引用很密，加进来后闭包会明显变大 —— 这是预期的，用 --add 继续推。
+40-元数据引擎/dir.c
+40-元数据引擎/event.c
+40-元数据引擎/file.c
+
+# ── 批次 5（40 剩余，按符号闭包逐步加）──────────────────────────────────────
+#   注意：40 的 .c 互相引用很密，每加一个闭包都会变大 —— 这是预期的。
+40-元数据引擎/ledger.c
+40-元数据引擎/cow.c
+40-元数据引擎/snapshot.c
+40-元数据引擎/attrs.c
+40-元数据引擎/dirhead.c
+40-元数据引擎/handles.c
+40-元数据引擎/names.c
+40-元数据引擎/subject.c
+40-元数据引擎/subvol.c
+40-元数据引擎/txn.c
+
+# ── 批次 6（闭包收尾：按 `modpost` 剩余 10 个符号逐个定位）────────────────────
+20-兼容层与安全路径/safepath_crc32c.c
+30-存储抽象层/storage_crc.c
+30-存储抽象层/storage_smart.c
+50-日志体系与恢复/checkpoint.c
+50-日志体系与恢复/journal_layout.c
+70-文件块与分配/alloc.c
+D0-卷与分区管理/d0_format.c
+# ── 批 6b（2026-11-14 真机编译补）：`stfs_journal_region_set_from_geometry` 的定义处 ──
+# 05 的 assembly.c:1706 走 _ex 适配（recover.c:515），而 _ex 自己调这个族名；
+# 定义在 recover_shard.c:242，不在本清单里 ⇒ modpost 报 undefined。
+# 为什么现在才暴露：这条调用链是 2026-11-13 之后加的，T20 那轮编的是旧闭包。
+50-日志体系与恢复/recover_shard.c
+# 同批：recover_shard.c 调 zone_of（journal_alloc.c:142）⇒ 区域查询也在闭包里。
+50-日志体系与恢复/journal_alloc.c
+
+# ── 批次 7（最后两个：D0 自描述 + 50 的 _ex 六入口定义处）────────────────────
+D0-卷与分区管理/d0_selfdesc.c
+50-日志体系与恢复/recover.c
+
+# ── 批次 8：80 的 per-volume 实例（aux 区）—— 05 的 subject_invalidate 要它 ──
+80-翻译层与热缓存/invalidate.c
+80-翻译层与热缓存/cache.c
+80-翻译层与热缓存/ring.c
+80-翻译层与热缓存/hotpath.c
+80-翻译层与热缓存/bind.c

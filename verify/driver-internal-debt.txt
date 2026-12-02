@@ -1,0 +1,25 @@
+# 驱动「库内部头」债务台账（B5）
+#
+# 口径（2026-11-12 设计裁定，单一真源 = linux-driver/verify/static_check.py 的 c05_debt_boundary + D1 扩展）：
+#   · 驱动的合法依赖面 = API 契约 stfs.h + 它所属集成层（A0-Windows集成层 / 驱动自己）+ 自己的头；
+#   · 库包（20/30/40/50/70/80/90/D0）的头**都不是**驱动可用的公开面；直接 include = 债务；
+#   · 唯一例外（契约级）：linux-driver/stfs_linux_platform.h 可以 include 库内部头；
+#   · **有债务就红** —— 本台账只给「归属 + 理由 + 时点」，不给免死金牌。
+#     目标态：本文件清空 = 「驱动零包内头」真正达成。
+#
+# 格式：路径 | 头 | owner=<> | 理由=<> | 时点=<>
+#
+# ── 变更流水（增删都要留一行，否则"清空了"和"从没记过"分不开）──────────────────
+# 2026-11-13  drv-win  −5  safepath.h / storage.h / meta.h / stfs_block_alloc.h / journal.h
+#   收口方式（逐条可复核，不是"删了就绿"）：
+#     · safepath.h         → 常量走 consts，L4 表交回 20 自己填
+#     · storage.h          → 24 处写走 volume_attach_storage，常量走 consts，几何走 volume_state
+#     · meta.h             → 上下文改 void *（40 自填 struct_size/flags）、槽走不透明 stfs_kernel_slot_t
+#     · stfs_block_alloc.h → 5 个常量走 consts，两个带参公式走 blk_alloc_scratch_bytes 表函数
+#     · journal.h          → 重放走表成员 journal_replay(jctx_mem, jctx_bytes, out)（v1.24.0）。
+#                            卡点原来不是"缺函数"而是**缺出参类型**：只给 _ex 不给类型，
+#                            驱动仍要 include 才能声明出参 ⇒ B5 永远是 1。
+#   实测：stfs_win.c 现在只 include 自己的头 + stfs.h（API 契约）+ A0-Windows集成层/stfs_winmap.h；
+#         abi_baseline.py --expect-max 0 ⇒ 绕过公开 ABI 的直连 **0**；构建 rc=0 / PE32+ PASS。
+#   ⚠️ 归零只证明**依赖消失**，不证明"搬对了"——后者要真机证据（无 VM，仍缺，
+#      见 windows-driver/README.md §0d 未验证清单）。

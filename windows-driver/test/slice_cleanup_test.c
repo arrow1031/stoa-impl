@@ -1,0 +1,308 @@
+/* slice_cleanup_test.c —— CLEANUP 切片（机械抽取生产 StfsWinCleanup 原文）的 mock 回归。
+ *
+ * 判据（task-26 / 库权威身份）：删除只按**主体**调 stfs_meta_dir_remove_subject，
+ *   (a) 同名 replacement 不被删（删掉的是原 subject）
+ *   (b) 同目录改名后删对（库按主体找当前位置）
+ *   (c) 跨目录改名后仍删原 subject
+ *   (d) 库回 NOT_FOUND ⇒ 不删、不报错、pending_delete 清零
+ *   (e) 库回其它错误 ⇒ 照实上抛（CLEANUP 非成功）
+ * 另断言：库调用收到的 subject 就是 f->subject 原值；Leave/DropSlots 各一次；锁配对。
+ */
+#include <stdint.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <string.h>
+
+typedef int32_t stfs_status_t;
+typedef uintptr_t stfs_handle_t;
+typedef struct stfs_subject { uint32_t kind; uint32_t a; uint32_t b; } stfs_subject_t;
+typedef long LONG; typedef int32_t NTSTATUS; typedef uint32_t ULONG; typedef uint32_t BOOLEAN;
+typedef uint32_t ACCESS_MASK;
+typedef unsigned char UCHAR;
+#define STFS_HANDLE_INVALID ((stfs_handle_t)0)
+#define TRUE 1
+#define FALSE 0
+#define STATUS_SUCCESS ((NTSTATUS)0)
+#define STATUS_UNSUCCESSFUL ((NTSTATUS)0xC0000001L)
+#define NT_SUCCESS(st) (((NTSTATUS)(st)) >= 0)
+#define RtlZeroMemory(p, n) memset((p), 0, (n))
+
+/* 库错误码（与 meta.h 一致的最小集合） */
+#define STFS_OK 0
+#define STFS_ERR_NOT_FOUND (-3)
+#define STFS_ERR_CORRUPT (-6)
+#define STFS_ERR_NO_SPACE (-70)
+
+typedef struct MOCK_RESOURCE { int depth; } ERESOURCE;
+static int g_lock_depth, g_lock_bad;
+static void ExAcquireResourceExclusiveLite(ERESOURCE *r, int wait)
+{ (void)r; (void)wait; g_lock_depth++; }
+static void ExReleaseResourceLite(ERESOURCE *r)
+{ (void)r; g_lock_depth--; if (g_lock_depth < 0) { g_lock_bad++; } }
+
+typedef struct STFS_WIN_OPENS { int dummy; } STFS_WIN_OPENS;
+/* ★ 2026-11-13（维护者 复核）：B5 之后真 STFS_WIN_DEV 多了 api / ktbl（以及 slots）。
+ * 这里原来是**手写镜像**，结构体一改就漂 —— 今天这次（slice 红）就是它把 B5 的回归藏了一天。
+ * 现在由 `gen_slice.py` 的 check_mock() 在**每次生成时**比对"切片实际用到的成员 vs mock 成员"，
+ * 缺一个就红（见 windows-driver/README.md「切片 mock 必须与真结构体同源」）。
+ * 空参数表 `()` = C 的"参数未指定"，调用点因此不必抄真签名（mock 只负责让切片编得过）。 */
+typedef struct stfs_kernel_slot_mock { uint32_t opaque0; uint32_t opaque1; } stfs_kernel_slot_t;
+/* 首参给真类型、其余用 `...`：既让调用点编得过（C11 下 `()` 会撞
+ * -Werror,-Wdeprecated-non-prototype），又不必把真签名抄一遍（抄了就是第二份会漂的契约）。 */
+typedef struct stfs_win_api_mock {
+    stfs_status_t (*dir_create)(stfs_handle_t, ...);
+    stfs_status_t (*dir_remove)(stfs_handle_t, ...);
+    stfs_status_t (*file_open)(stfs_handle_t, ...);
+    stfs_status_t (*file_truncate)(stfs_handle_t, ...);
+    /* 2026-11-13：cleanup 切片走到 d->api->dir_remove_subject（删目录整棵子树）。
+     * mock 成员少一个就编不过 —— 这正是 check_mock() 想抓的那类漂移，只是它按成员集合比，
+     * 而这里缺的是**新出现的调用点**，所以由编译器抓。 */
+    stfs_status_t (*dir_remove_subject)(stfs_handle_t, ...);
+} stfs_win_api_mock_t;
+typedef struct stfs_win_ktbl_mock {
+    stfs_kernel_slot_t *(*slot_of)(stfs_handle_t, ...);
+    void (*slot_free)(stfs_kernel_slot_t *, ...);
+} stfs_win_ktbl_mock_t;
+typedef struct STFS_WIN_DEV {
+    stfs_handle_t vol;
+    ERESOURCE lib_lock;
+    const stfs_win_api_mock_t *api;
+    stfs_win_ktbl_mock_t ktbl;
+    STFS_WIN_OPENS opens;
+} STFS_WIN_DEV;
+
+typedef struct STFS_WIN_FCB {
+    stfs_subject_t subject;
+    uint32_t name_len;
+    uint64_t open_token;
+    uint32_t pending_delete;
+    uint32_t owns_slot;
+    stfs_handle_t handle;
+    uint32_t open_linked;
+} STFS_WIN_FCB;
+
+typedef struct MOCK_FILE_OBJECT { struct STFS_WIN_FCB *fcb; } MOCK_FILE_OBJECT;
+typedef MOCK_FILE_OBJECT *PFILE_OBJECT;
+typedef struct MOCK_DEVICE_OBJECT { void *DeviceExtension; } MOCK_DEVICE_OBJECT;
+typedef MOCK_DEVICE_OBJECT *PDEVICE_OBJECT;
+typedef struct MOCK_IRP { NTSTATUS status; ULONG info; } MOCK_IRP;
+typedef MOCK_IRP *PIRP;
+typedef struct MOCK_STACK { PFILE_OBJECT FileObject; UCHAR MajorFunction; } MOCK_STACK;
+typedef MOCK_STACK *PIO_STACK_LOCATION;
+static MOCK_STACK g_stack;
+static PIO_STACK_LOCATION IoGetCurrentIrpStackLocation(PIRP Irp) { (void)Irp; return &g_stack; }
+
+/* ---- 打开表 mock：可脚本化 ShouldDelete / DeletePending / Leave ---- */
+typedef struct STFS_WIN_OPEN_KEY { uint32_t kind, a, b; } STFS_WIN_OPEN_KEY;
+static int g_should_delete, g_delete_pending, g_leave_calls, g_drop_calls, g_fnmark_calls;
+static uint64_t g_leave_tok;
+static void StfsWinOpenKeyOf(const stfs_subject_t *s, STFS_WIN_OPEN_KEY *k)
+{ k->kind = s->kind; k->a = s->a; k->b = s->b; }
+static BOOLEAN StfsWinOpenShouldDelete(STFS_WIN_OPENS *o, const STFS_WIN_OPEN_KEY *k, uint64_t tok)
+{ (void)o; (void)k; (void)tok; return g_should_delete ? TRUE : FALSE; }
+static BOOLEAN StfsWinOpenDeletePending(STFS_WIN_OPENS *o, const STFS_WIN_OPEN_KEY *k)
+{ (void)o; (void)k; return g_delete_pending ? TRUE : FALSE; }
+static uint32_t StfsWinOpenLeave(STFS_WIN_OPENS *o, uint64_t tok)
+{ (void)o; g_leave_calls++; g_leave_tok = tok; return 0u; }
+
+static void StfsWinFnMark(ULONG id) { (void)id; g_fnmark_calls++; }
+static void StfsWinDiag(const void *n, ULONG v) { (void)n; (void)v; }
+static STFS_WIN_FCB *StfsWinFcbOf(PFILE_OBJECT fo) { return fo != NULL ? fo->fcb : NULL; }
+static void StfsWinFcbDropSlots(STFS_WIN_DEV *d, STFS_WIN_FCB *f)
+{ (void)d; (void)f; g_drop_calls++; }
+static stfs_status_t StfsWinStatus(stfs_status_t rc) { return rc; }
+static NTSTATUS StfsWinComplete(PIRP Irp, NTSTATUS st, ULONG info)
+{ if (Irp != NULL) { Irp->status = st; Irp->info = info; } return st; }
+
+/* ---- 库 mock：**身份权威**在这张表里（按 subject 删除，名字只是表项属性） ---- */
+#define MOCK_LIB_MAX 8
+typedef struct MOCK_LIB_ENT { stfs_subject_t subject; stfs_handle_t parent; char name[32]; int live; } MOCK_LIB_ENT;
+static MOCK_LIB_ENT g_lib[MOCK_LIB_MAX];
+static int g_lib_n;
+static int g_remove_calls, g_remove_rc;
+static stfs_subject_t g_remove_subj, g_remove_affected;
+static uint32_t g_remove_rec, g_remove_mark;
+
+static int lib_add(uint32_t kind, uint32_t id, stfs_handle_t parent, const char *name)
+{
+    MOCK_LIB_ENT *e = &g_lib[g_lib_n % MOCK_LIB_MAX];
+    memset(e, 0, sizeof(*e));
+    e->subject.kind = kind; e->subject.a = id; e->subject.b = 0u;
+    e->parent = parent; snprintf(e->name, sizeof(e->name), "%s", name); e->live = 1; g_lib_n++;
+    return 1;
+}
+static int lib_find(const stfs_subject_t *s)
+{
+    int i;
+    for (i = 0; i < MOCK_LIB_MAX; i++) {
+        if (g_lib[i].live && g_lib[i].subject.kind == s->kind &&
+            g_lib[i].subject.a == s->a && g_lib[i].subject.b == s->b) { return i; }
+    }
+    return -1;
+}
+static stfs_status_t stfs_meta_dir_remove_subject(stfs_handle_t vol, const stfs_subject_t *subject,
+                                                  uint32_t recursive, uint32_t mark_only,
+                                                  stfs_subject_t *affected, uint32_t *count)
+{
+    int i;
+    (void)vol;
+    g_remove_calls++; g_remove_subj = *subject; g_remove_rec = recursive; g_remove_mark = mark_only;
+    if (count != NULL) { *count = 0u; }
+    if (g_remove_rc != STFS_OK) { return (stfs_status_t)g_remove_rc; }
+    i = lib_find(subject);
+    if (i < 0) { return STFS_ERR_NOT_FOUND; }
+    g_lib[i].live = 0;
+    if (affected != NULL) { *affected = g_lib[i].subject; g_remove_affected = *affected; }
+    if (count != NULL) { *count = 1u; }
+    return STFS_OK;
+}
+
+#ifndef SLICE_INC_FILE
+#define SLICE_INC_FILE "slice_generated.inc"
+#endif
+/* ★ 2026-11-13：m9 变异要用的"确定错误" subject。**必须声明在 include 之前** ——
+ * 变异体被注入进被 include 的生产代码里。原变异用 &g_lib[0].subject，而 g_lib[0] 恰好等于
+ * f->subject(kind=1,a=11,b=0) ⇒ 等价于没变异，判据抓不到（是变异写错，不是判据没牙）。 */
+static stfs_subject_t g_wrong_subject;
+
+#include SLICE_INC_FILE
+
+static int g_fail, g_checks;
+#define CHECK(cond, label) do { \
+    g_checks++; \
+    if (cond) { printf("  [OK]   %s\n", label); } \
+    else { g_fail++; printf("  [FAIL] %s\n", label); } \
+} while (0)
+
+/* ★ 2026-11-13：m9 变异需要一个**确定与 f->subject 不同**的 subject。
+ * 原变异用 &g_lib[0].subject —— 而 g_lib[0] 恰好就是 (kind=1,a=11,b=0)，与 f->subject 一模一样
+ * ⇒ 变异等价于没变异，判据当然抓不到。这条是"变异本身写错了"，不是判据没牙。
+ * 声明必须**在 include 之前**：变异体是注入到被 include 的生产代码里的。 */
+
+/* ★ 2026-11-13：把 mock 接进 api 表（B5 之后切片走 d->api->dir_remove_subject）。
+ * 不接 = 那个 mock 没人引用 ⇒ -Werror unused-function；接了但传 NULL = 运行期空指针。
+ * 为什么适配器是**变参**：表里成员的签名是 `(stfs_handle_t, ...)`（只钉首参，其余不抄真签名，
+ * 避免第二份会漂的契约）；真函数是非变参 ⇒ 类型不兼容，所以用 va_arg 取回四个参数。
+ * 参数类型必须与下方 stfs_meta_dir_remove_subject 的声明一致。 */
+static stfs_status_t slice_api_dir_remove_subject(stfs_handle_t vol, ...)
+{
+    va_list ap;
+    const stfs_subject_t *subject;
+    uint32_t recursive;
+
+    /* 真调用点只有三个实参：`dir_remove_subject(d->vol, &f->subject, 0u)`（stfs_win.c:9970）。
+     * **不能**照 mock 的完整签名取六个 va_arg —— 取超出实参的变参是未定义行为，
+     * 会读出垃圾指针然后在别人机器上偶发崩溃。剩下的两个参数由这里显式补默认值。 */
+    va_start(ap, vol);
+    subject   = va_arg(ap, const stfs_subject_t *);
+    recursive = va_arg(ap, uint32_t);
+    va_end(ap);
+    return stfs_meta_dir_remove_subject(vol, subject, recursive, 0u, NULL, NULL);
+}
+/* 用指定初始化器：api 表还有 dir_create/dir_remove/file_open/file_truncate 四个成员，
+ * cleanup 一个都不走。位置初始化器会触发 -Wmissing-field-initializers（-Werror）。 */
+static const stfs_win_api_mock_t g_slice_api = { .dir_remove_subject = slice_api_dir_remove_subject };
+
+#define SLICE_DEV_INIT(pp) do { \
+    memset((pp), 0, sizeof(*(pp))); \
+    (pp)->api = &g_slice_api; \
+} while (0)
+
+static void reset_all(MOCK_IRP *irp, MOCK_FILE_OBJECT *fo, STFS_WIN_FCB *f, STFS_WIN_DEV *d)
+{
+    memset(&g_lib, 0, sizeof(g_lib)); g_lib_n = 0;
+    memset(f, 0, sizeof(*f)); f->subject.kind = 1u; f->subject.a = 11u; f->name_len = 1u;
+    f->open_token = 0x55ull; f->handle = (stfs_handle_t)123u; f->owns_slot = 1u; f->open_linked = 1u;
+    f->pending_delete = 1u;
+    SLICE_DEV_INIT(d);   /* ★ 必须重建表：memset 会把 api 抹成 NULL ⇒ 运行期空指针 */
+    d->vol = (stfs_handle_t)1u;
+    memset(fo, 0, sizeof(*fo)); fo->fcb = f;
+    memset(irp, 0, sizeof(*irp)); irp->status = (NTSTATUS)0x1234;
+    g_stack.FileObject = fo; g_stack.MajorFunction = 0x12;
+    g_lock_depth = 0; g_lock_bad = 0;
+    g_should_delete = 1; g_delete_pending = 0;
+    g_leave_calls = g_drop_calls = g_fnmark_calls = 0; g_leave_tok = 0u;
+    g_remove_calls = 0; g_remove_rc = STFS_OK;
+    memset(&g_remove_subj, 0, sizeof(g_remove_subj));
+    memset(&g_remove_affected, 0, sizeof(g_remove_affected));
+    g_remove_rec = 99u; g_remove_mark = 99u;
+    memset(&g_wrong_subject, 0, sizeof(g_wrong_subject));
+    g_wrong_subject.kind = 1u; g_wrong_subject.a = 77u;   /* 与 f->subject(11) 必不相同 */
+}
+
+static void case_abc(MOCK_DEVICE_OBJECT *dev, MOCK_IRP *irp, MOCK_FILE_OBJECT *fo,
+                     STFS_WIN_FCB *f, STFS_WIN_DEV *d, int scenario)
+{
+    NTSTATUS st;
+
+    reset_all(irp, fo, f, d);
+    if (scenario == 0) {
+        /* (a) 原对象已改名成 y，x 已被 replacement 占用 */
+        lib_add(1u, 11u, (stfs_handle_t)7u, "y");      /* 原 subject 当前名 */
+        lib_add(1u, 22u, (stfs_handle_t)7u, "x");      /* 同名 replacement */
+        st = StfsWinCleanup((PDEVICE_OBJECT)dev, (PIRP)irp);
+        CHECK(NT_SUCCESS(st), "a 同名 replacement 存在时 CLEANUP 成功");
+        CHECK(lib_find(&f->subject) < 0, "a 删的是**原 subject**（它已消失）");
+        CHECK(g_lib[1].live != 0, "a 同名 replacement（subject 22）一个字节没动");
+        CHECK(g_remove_subj.kind == 1u && g_remove_subj.a == 11u && g_remove_subj.b == 0u,
+              "a 库收到的 subject = f->subject 原值");
+    } else if (scenario == 1) {
+        /* (b) 同目录改名：主体 11 现在叫 y */
+        lib_add(1u, 11u, (stfs_handle_t)7u, "y");
+        st = StfsWinCleanup((PDEVICE_OBJECT)dev, (PIRP)irp);
+        CHECK(NT_SUCCESS(st) && lib_find(&f->subject) < 0, "b 同目录改名后删对（按主体）");
+        CHECK(g_remove_subj.a == 11u, "b 库收到原 subject");
+    } else {
+        /* (c) 跨目录改名：主体 11 现在挂在别的父目录下 */
+        lib_add(1u, 11u, (stfs_handle_t)99u, "z");
+        lib_add(1u, 22u, (stfs_handle_t)7u, "z");     /* 旧父目录下的同名新对象 */
+        st = StfsWinCleanup((PDEVICE_OBJECT)dev, (PIRP)irp);
+        CHECK(NT_SUCCESS(st), "c 跨目录改名 CLEANUP 成功");
+        CHECK(lib_find(&f->subject) < 0, "c 跨目录改名后仍删原 subject（不作废）");
+        CHECK(g_lib[1].live != 0, "c 旧父目录下的同名对象没被误删");
+        CHECK(g_remove_subj.a == 11u, "c 库收到原 subject");
+    }
+    CHECK(g_remove_calls == 1, "每例恰好一次库删除调用");
+    CHECK(g_remove_rec == 0u && g_remove_mark == 0u, "recursive/mark_only 传 0");
+    CHECK(g_leave_calls == 1 && g_leave_tok == f->open_token, "摘账一次且令牌正确");
+    CHECK(g_drop_calls == 1, "槽归还一次");
+    CHECK(f->pending_delete == 0u && f->open_linked == 0u, "删除标记/表项状态已清");
+    CHECK(g_lock_depth == 0 && g_lock_bad == 0, "锁配对");
+}
+
+
+int main(void)
+{
+    MOCK_DEVICE_OBJECT dev; MOCK_IRP irp; MOCK_FILE_OBJECT fo; STFS_WIN_FCB f; STFS_WIN_DEV d;
+    NTSTATUS st;
+
+    memset(&dev, 0, sizeof(dev)); dev.DeviceExtension = &d;
+    SLICE_DEV_INIT(&d);
+    case_abc(&dev, &irp, &fo, &f, &d, 0);
+    case_abc(&dev, &irp, &fo, &f, &d, 1);
+    case_abc(&dev, &irp, &fo, &f, &d, 2);
+
+    /* (d) 库回 NOT_FOUND：不删、不报错 */
+    reset_all(&irp, &fo, &f, &d); g_remove_rc = STFS_ERR_NOT_FOUND;
+    st = StfsWinCleanup((PDEVICE_OBJECT)&dev, (PIRP)&irp);
+    CHECK(NT_SUCCESS(st), "d NOT_FOUND ⇒ CLEANUP 仍成功（不报错）");
+    CHECK(g_remove_calls == 1 && g_remove_subj.a == 11u, "d 仍按原 subject 调了一次库");
+    CHECK(f.pending_delete == 0u, "d 删除标记已清（不留悬挂标记）");
+    CHECK(g_leave_calls == 1 && g_drop_calls == 1, "d 账照常摘、槽照常还");
+    CHECK(f.owns_slot == 1u && f.handle == (stfs_handle_t)123u, "d 未确认删除 ⇒ 槽所有权不改");
+
+    /* (e) 库回其它错误：照实上抛 */
+    reset_all(&irp, &fo, &f, &d); g_remove_rc = STFS_ERR_CORRUPT;
+    st = StfsWinCleanup((PDEVICE_OBJECT)&dev, (PIRP)&irp);
+    CHECK(!NT_SUCCESS(st) && st == (NTSTATUS)STFS_ERR_CORRUPT, "e 库错误照实上抛");
+    CHECK(f.pending_delete == 0u, "e 标记仍清（不再删除的状态不变）");
+
+    /* 未标记删除：一次库删除都不能有 */
+    reset_all(&irp, &fo, &f, &d); g_should_delete = 0; g_delete_pending = 1;
+    st = StfsWinCleanup((PDEVICE_OBJECT)&dev, (PIRP)&irp);
+    CHECK(NT_SUCCESS(st) && g_remove_calls == 0, "未标记删除 ⇒ 不调库删除");
+    CHECK(g_leave_calls == 1, "未标记删除也照常摘账");
+
+    printf("RESULT: %s checks=%d failed=%d\n", (g_fail == 0) ? "PASS" : "FAIL", g_checks, g_fail);
+    return (g_fail == 0) ? 0 : 1;
+}

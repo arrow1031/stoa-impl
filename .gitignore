@@ -1,0 +1,47 @@
+# 构建产物（各包 build.py 产出，全部可再生）
+build/
+*/build/
+__pycache__/
+*.pyc
+
+# 编译器 / 链接器产物
+*.exe
+*.o
+*.obj
+*.pdb
+*.ilk
+*.dll
+*.so
+*.dylib
+*.a
+*.lib
+
+# 验证程序的中间输出
+verify_layout
+verify_align
+verify_align_c
+verify_align_cpp
+
+# 跨包合并链接冒烟的中间产物（check_deps.py --link-smoke 生成，全部可再生）
+verify/.link-smoke/
+# 公开头共存矩阵的中间产物（header_coexist.py 生成，全部可再生）
+verify/.coexist/
+
+# 编辑器与系统
+.vscode/
+.idea/
+*.swp
+*~
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# aarch64 交叉编译产物与 zig 缓存（不进仓；由 verify/vm_arm.py 生成）
+verify/build-arm/
+
+# 三载体一致性矩阵的编译产物与 zig 缓存（不进仓；由 verify/carrier_matrix.py 生成）
+verify/carrier-build/
+
+# 现场实验产物，不进产品仓库
+windows-driver/lab/
+verify/.driver-e2e-report/

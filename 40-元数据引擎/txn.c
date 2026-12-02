@@ -1,0 +1,652 @@
+/*
+ * txn.c — StFS 开发包 40（元数据引擎）：事务状态机与提交
+ * ============================================================================
+ *
+ * 三种失败必须区分（`10-公共约定` §4 纪律一，开发包 40 关键设计点 2）：
+ *
+ *   | 结果 | 处置 | 事务状态 |
+ *   | :--- | :--- | :--- |
+ *   | 数据未写入（`TIMEOUT`） | **可重试** | 保持 BEGUN |
+ *   | 可能写了一半（`CORRUPT`） | 靠 CRC32C 识别并丢弃 | ABORTED |
+ *   | 已写入但完整性不确定（`INTEGRITY_UNCERTAIN`） | **不可重试**（重试会制造第二次不确定） | UNCERTAIN |
+ *
+ * 可见性边界是**提交**（开发包 40 关键设计点 3）。因此：
+ *   - 暂存内容只在 `ctx->stage_memory` 里，没有任何镜像/指针引用它 → 天然不可见；
+ *   - 提交时先写新对象（无人引用）→ 再换主体表指针 → 最后写总账（**提交点**）；
+ *   - 提交前旧版本始终可读，提交后新版本全可见，**不存在半新半旧的可读状态**。
+ *
+ * 四个范围（`stfs_txn_scope_t`）的差异是**语义**，不在实现里抹平：
+ *   - `FILE`：只许动 `FILE` 主体；
+ *   - `MULTI_FILE`：可动 `FILE`/`FOLDER_LOG`/`CROSSFILE_ENTRY`，
+ *     **可能进入跨文件区（包 60）**，延迟高于单文件 → `crossfile_possible = 1`；
+ *   - `METADATA`（默认）：可动全部非 VOLUME 主体；
+ *   - `STRUCTURAL`：额外可动 `VOLUME`，提交时递增 VOLUME 世代（**唯一**合法场景）。
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#include "meta_internal.h"
+
+/* ==========================================================================
+ * 1. 开始事务
+ * ========================================================================== */
+
+/* ==========================================================================
+ * txn → volume 解析（设计裁定 2026-11-12，A 类 #1/#2）
+ * ==========================================================================
+ * 为什么需要：API 的 `txn_commit(txn)` / `txn_abort(txn)` **只给 txn 不给 volume**，
+ * 而 40 的实现面必须按卷。维护者 明确**不走**"把无卷形态标废弃"那条路——那会让实现继续 NULL，
+ * 正好撞第九节「API 不能指空实现」。⇒ 由 40 回答"这个 txn 属于哪个卷"。
+ *
+ * 为什么要有登记表：`txn.id` 是 `ledger.txn_id + 1` 的**纯序号**，盘上没有回指卷的字段；
+ * 而 40 的"零全局"靠**句柄即 ctx 指针**（`stfs_meta_ctx_of`）——序号到指针这一步必须有地方查。
+ * 故用一张**定长静态登记表**（零动态分配，容量 `STFS_META_TXN_REG_SLOTS`）。
+ * 生命周期：`volume_open` 成功登记、`volume_close` 注销；`txn_begin` 记下当前 id。
+ *
+ * 判据（设计要求给出定）：拿**已 abort** 的 txn 来解析 ⇒ 必须 `STFS_HANDLE_INVALID`（**不许蒙对一个卷去写**）。
+ */
+static stfs_meta_txn_reg_t g_txn_reg[STFS_META_TXN_REG_SLOTS];
+
+void stfs_meta_txn_reg_attach(stfs_meta_context_t *ctx)
+{
+    uint32_t i;
+
+    for (i = 0u; i < (uint32_t)STFS_META_TXN_REG_SLOTS; i++) {
+        if (g_txn_reg[i].ctx == NULL) {
+            g_txn_reg[i].ctx = ctx;
+            g_txn_reg[i].txn = 0u;
+            return;
+        }
+    }
+}
+
+void stfs_meta_txn_reg_detach(stfs_meta_context_t *ctx)
+{
+    uint32_t i;
+
+    for (i = 0u; i < (uint32_t)STFS_META_TXN_REG_SLOTS; i++) {
+        if (g_txn_reg[i].ctx == ctx) {
+            g_txn_reg[i].ctx = NULL;
+            g_txn_reg[i].txn = 0u;
+        }
+    }
+}
+
+static void led_txn_reg_note(stfs_meta_context_t *ctx, stfs_txn_id_t txn)
+{
+    uint32_t i;
+
+    for (i = 0u; i < (uint32_t)STFS_META_TXN_REG_SLOTS; i++) {
+        if (g_txn_reg[i].ctx == ctx) {
+            g_txn_reg[i].txn = txn;
+            return;
+        }
+    }
+}
+
+stfs_handle_t stfs_meta_txn_volume(stfs_txn_id_t txn)
+{
+    uint32_t i;
+
+    if (txn == 0u) {
+        return STFS_HANDLE_INVALID;
+    }
+    for (i = 0u; i < (uint32_t)STFS_META_TXN_REG_SLOTS; i++) {
+        stfs_meta_context_t *c = g_txn_reg[i].ctx;
+
+        if (c == NULL || g_txn_reg[i].txn != txn) {
+            continue;
+        }
+        /* 只有**进行中**的事务才有卷可言：已提交/已 abort/不确定 一律不解析（不猜） */
+        if (c->txn.state != (uint32_t)STFS_META_TXN_BEGUN || c->txn.id != txn) {
+            return STFS_HANDLE_INVALID;
+        }
+        return (stfs_handle_t)(uintptr_t)c;
+    }
+    return STFS_HANDLE_INVALID;
+}
+stfs_status_t stfs_meta_txn_begin(stfs_handle_t volume, uint32_t scope,
+                                  uint64_t max_bytes, stfs_txn_id_t *out_txn,
+                                  stfs_meta_txn_info_t *out)
+{
+    stfs_meta_context_t *ctx = stfs_meta_ctx_of(volume);
+    uint32_t kinds;
+    stfs_status_t rc;
+
+    if (ctx == NULL || out_txn == NULL) {
+        return STFS_ERR_INVALID_HANDLE;
+    }
+    rc = stfs_meta_write_allowed(ctx);
+    if (rc != STFS_OK) {
+        return rc;
+    }
+    if (ctx->txn.state == STFS_META_TXN_BEGUN ||
+        ctx->txn.state == STFS_META_TXN_UNCERTAIN) {
+        /*
+         * 不确定性状态必须由恢复流程处理（不能靠"再开一个事务"绕过）。
+         * v1 单线程：同一卷同时只允许一个进行中的事务（并发模型未定，不发明）。
+         */
+        return (ctx->txn.state == STFS_META_TXN_UNCERTAIN)
+                   ? STFS_ERR_INTEGRITY_UNCERTAIN
+                   : STFS_ERR_TXN_CONFLICT;
+    }
+    kinds = stfs_meta_scope_kinds(scope);
+    if (kinds == 0u) {
+        return STFS_ERR_INVALID_ARG;
+    }
+    if (ctx->tables_present == 0u) {
+        /* 没有主体表就没有"最小责任主体"可言：先建表（挂载期）再开事务。 */
+        return STFS_ERR_RECOVERY_REQUIRED;
+    }
+    memset(&ctx->txn, 0, sizeof(ctx->txn));
+    ctx->txn.state = (uint32_t)STFS_META_TXN_BEGUN;
+    ctx->txn.scope = scope;
+    ctx->txn.id = ctx->ledger.txn_id + 1u; /* 提交序号与总账 txn_id 同源 */
+    led_txn_reg_note(ctx, ctx->txn.id);    /* txn → volume 解析用（见本文件头注释） */
+    ctx->txn.max_bytes = max_bytes;
+    ctx->txn.structural =
+        (scope == (uint32_t)STFS_TXN_SCOPE_STRUCTURAL) ? 1u : 0u;
+    *out_txn = ctx->txn.id;
+    if (out != NULL) {
+        memset(out, 0, sizeof(*out));
+        out->struct_size = (uint32_t)sizeof(*out);
+        out->scope = scope;
+        out->crossfile_possible =
+            (scope == (uint32_t)STFS_TXN_SCOPE_MULTI_FILE) ? 1u : 0u;
+        out->structural = ctx->txn.structural;
+        out->allowed_kinds = kinds;
+        out->txn = ctx->txn.id;
+        out->max_bytes = max_bytes;
+    }
+    return STFS_OK;
+}
+
+/* ==========================================================================
+ * 2. 暂存（提交前对外不可见）
+ * ========================================================================== */
+
+stfs_status_t stfs_meta_txn_stage_write(stfs_handle_t volume,
+                                        const stfs_subject_t *subject,
+                                        uint32_t kind, uint64_t id,
+                                        uint32_t owner_a, uint32_t owner_b,
+                                        const uint8_t *payload, uint32_t payload_len)
+{
+    stfs_meta_context_t *ctx = stfs_meta_ctx_of(volume);
+    stfs_meta_txn_slot_t *slot = NULL;
+    stfs_meta_object_desc_t desc;
+    stfs_meta_subject_entry_t *entry;
+    uint32_t i, index = 0u, subject_mode, clusters;
+    uint64_t cost;
+    stfs_status_t rc;
+
+    if (ctx == NULL || subject == NULL) {
+        return STFS_ERR_INVALID_HANDLE;
+    }
+    if (ctx->txn.state != (uint32_t)STFS_META_TXN_BEGUN) {
+        return STFS_ERR_TXN_ABORTED; /* 没有进行中的事务：先 begin */
+    }
+    if (payload == NULL && payload_len != 0u) {
+        return STFS_ERR_INVALID_ARG;
+    }
+    if (kind != (uint32_t)STFS_META_OBJ_FOLDER_LOG &&
+        kind != (uint32_t)STFS_META_OBJ_FILE) {
+        return STFS_ERR_INVALID_ARG; /* 表类对象不接受用户暂存 */
+    }
+    if ((stfs_meta_scope_kinds(ctx->txn.scope) & (1u << subject->kind)) == 0u) {
+        /* 范围不许动这类主体：**语义差异可见**，不在实现里抹平。 */
+        return STFS_ERR_INVALID_ARG;
+    }
+    clusters = stfs_meta_object_clusters_for(payload_len, ctx->payload_bytes);
+    if (clusters == 0u || clusters > STFS_META_OBJECT_MAX_CLUSTERS) {
+        return STFS_ERR_TXN_TOO_LARGE;
+    }
+    cost = (uint64_t)clusters * ctx->ledger.cluster_size;
+    if (ctx->txn.max_bytes != 0u &&
+        ctx->txn.staged_bytes + cost > ctx->txn.max_bytes) {
+        return STFS_ERR_TXN_TOO_LARGE; /* 事务过大：如实拒绝，不悄悄截断 */
+    }
+
+    /* 同一主体在本事务里只能换版一次：两次"整体换版"的语义是含糊的。 */
+    for (i = 0; i < ctx->txn.touched_count; i++) {
+        if (ctx->txn.touched[i].kind == subject->kind &&
+            ctx->txn.touched[i].a == subject->a &&
+            ctx->txn.touched[i].b == subject->b) {
+            return STFS_ERR_TXN_CONFLICT;
+        }
+    }
+
+    /* 冻结主体：拒绝新写入，**不得静默接受**（AC-40.6）。 */
+    rc = stfs_meta_subject_index(ctx, subject, &index);
+    if (rc == STFS_OK) {
+        entry = &ctx->subject_table.entries[index];
+        if (entry->state == (uint32_t)STFS_SUBJECT_STATE_FROZEN ||
+            entry->state == (uint32_t)STFS_SUBJECT_STATE_CONVERTING) {
+            return STFS_ERR_SUBJECT_FROZEN;
+        }
+        if (entry->state == (uint32_t)STFS_SUBJECT_STATE_DEAD) {
+            return STFS_ERR_SUBJECT_UNKNOWN; /* 已丢弃的主体不再接受任何写入 */
+        }
+        subject_mode = (uint32_t)STFS_META_SUBJ_EXISTING;
+    } else if (rc == STFS_ERR_SUBJECT_UNKNOWN) {
+        subject_mode = (uint32_t)STFS_META_SUBJ_NEW;
+        index = 0u;
+    } else {
+        return rc;
+    }
+
+    /* 找一个空槽（严格：不挤掉已暂存的对象）。 */
+    for (i = 0; i < STFS_META_TXN_SLOTS; i++) {
+        if (ctx->txn.slots[i].active == 0u) {
+            slot = &ctx->txn.slots[i];
+            break;
+        }
+    }
+    if (slot == NULL) {
+        return STFS_ERR_TXN_TOO_LARGE; /* 槽满：不静默丢弃 */
+    }
+
+    memset(&desc, 0, sizeof(desc));
+    desc.kind = kind;
+    desc.id = id;
+    desc.owner_a = owner_a;
+    desc.owner_b = owner_b;
+    /*
+     * 对象头的世代/代次在暂存时即按"提交后应有的值"写好：
+     * 一次提交里同一主体最多递增一次（去重），故预测是精确的。
+     */
+    desc.gen = (subject_mode == (uint32_t)STFS_META_SUBJ_NEW)
+                   ? 1u
+                   : (ctx->subject_table.entries[index].subject.gen + 1u);
+    desc.epoch = ctx->ledger.epoch + 1u;
+    memset(slot, 0, sizeof(*slot));
+    slot->content_off = (uint32_t)((size_t)i * (size_t)ctx->stage_stride);
+    rc = stfs_meta_object_build(&desc,
+                                payload, payload_len,
+                                ctx->stage_memory + slot->content_off,
+                                ctx->stage_stride, ctx->payload_bytes, &clusters);
+    if (rc != STFS_OK) {
+        return rc;
+    }
+    slot->active = 1u;
+    slot->kind = kind;
+    slot->id = id;
+    slot->owner_a = owner_a;
+    slot->owner_b = owner_b;
+    slot->subject_index = (int32_t)index;
+    slot->subject_mode = subject_mode;
+    slot->payload_len = payload_len;
+    slot->object_clusters = clusters;
+    slot->subject = *subject;
+    slot->subject.gen = desc.gen;
+    ctx->txn.slot_count += 1u;
+    ctx->txn.staged_bytes += cost;
+    if (ctx->txn.touched_count < STFS_META_TXN_MAX_SUBJECTS) {
+        ctx->txn.touched[ctx->txn.touched_count] = slot->subject;
+        ctx->txn.touched_count += 1u;
+    }
+    return STFS_OK;
+}
+
+/* ==========================================================================
+ * 3. 提交 / 回滚
+ * ========================================================================== */
+
+/** 从暂存槽重建改动集（重试时复用已写好的新簇，避免重复分配）。 */
+static stfs_status_t txn_build_edit(stfs_meta_context_t *ctx, stfs_meta_edit_t *edit)
+{
+    uint32_t i;
+    stfs_status_t rc;
+
+    memset(edit, 0, sizeof(*edit));
+    edit->struct_size = (uint32_t)sizeof(*edit);
+    stfs_meta_ledger_edit_from_view(&ctx->ledger, &edit->ledger);
+    edit->ledger_dirty = 1u;
+    for (i = 0; i < STFS_META_TXN_SLOTS; i++) {
+        stfs_meta_txn_slot_t *s = &ctx->txn.slots[i];
+        stfs_meta_edit_object_t *o;
+
+        if (s->active == 0u) {
+            continue;
+        }
+        o = &edit->objects[edit->object_count];
+        memset(o, 0, sizeof(*o));
+        o->desc.kind = s->kind;
+        o->desc.id = s->id;
+        o->desc.gen = s->subject.gen;
+        o->desc.epoch = ctx->ledger.epoch + 1u;
+        o->desc.owner_a = s->owner_a;
+        o->desc.owner_b = s->owner_b;
+        o->content = ctx->stage_memory + s->content_off;
+        o->content_bytes = ctx->stage_stride;
+        o->clusters = s->object_clusters;
+        o->new_cluster = s->new_cluster;
+        o->written = s->written;
+        o->subject = s->subject;
+        o->subject_mode = s->subject_mode;
+        o->subject_index = -1;
+        edit->object_count += 1u;
+    }
+    /*
+     * 主体表必须与用户对象**同一次**提交落盘：世代号与"主体 → 对象"指针的
+     * 权威都在那张表里。只写对象不改表，等于"新版本落盘了但没人指得着它"。
+     */
+    rc = stfs_meta_subject_table_stage(ctx, edit);
+    if (rc != STFS_OK) {
+        return rc;
+    }
+    return STFS_OK;
+}
+
+/**
+ * 释放本改动集里**镜像来源**对象（主体表/快照表/子卷表/主体分片）已分配的新簇。
+ *
+ * 为什么单独一条：这些对象的暂存槽不在 `ctx->txn.slots`（那是**用户**对象的两槽），
+ * 所以回滚时 `stfs_meta_txn_abort` 清不到它们 —— 实测（2026-10-26 midfailure N=6）
+ * 残差恰好 1 簇就是"主体表像"的 new_cluster。镜像对象每次提交都由
+ * `cow.c::edit_build_mirror_objects` 重新组装，不参与"重试复用"语义 ⇒ 失败后
+ * 直接归还、并把 new_cluster/written 清零，下次重建时重新分配。
+ */
+static void edit_release_mirror_new(stfs_meta_context_t *ctx, stfs_meta_edit_t *edit)
+{
+    uint32_t i;
+
+    if (ctx == NULL || edit == NULL) {
+        return;
+    }
+    for (i = 0u; i < edit->object_count; i++) {
+        stfs_meta_edit_object_t *o = &edit->objects[i];
+
+        if (o->mirror != (uint32_t)STFS_META_MIRROR_NONE && o->new_cluster != 0u &&
+            o->clusters != 0u) {
+            (void)stfs_meta_object_free(ctx, o->new_cluster, o->clusters);
+            o->new_cluster = 0u;
+            o->written = 0u;
+        }
+    }
+}
+
+/** 把提交结果回写到暂存槽（重试路径的关键：已分配/已写入的簇不再重复申请）。 */
+static void txn_absorb_edit(stfs_meta_context_t *ctx, const stfs_meta_edit_t *edit)
+{
+    uint32_t i, n = 0u;
+
+    for (i = 0; i < STFS_META_TXN_SLOTS; i++) {
+        stfs_meta_txn_slot_t *s = &ctx->txn.slots[i];
+
+        if (s->active == 0u || n >= edit->object_count) {
+            continue;
+        }
+        s->new_cluster = edit->objects[n].new_cluster;
+        s->written = edit->objects[n].written;
+        n += 1u;
+    }
+}
+
+stfs_status_t stfs_meta_txn_commit(stfs_handle_t volume, stfs_txn_id_t txn,
+                                   uint32_t sync, stfs_seq_t *out_commit_seq,
+                                   stfs_subject_t *affected, uint32_t *affected_count,
+                                   stfs_meta_commit_result_t *out)
+{
+    stfs_meta_context_t *ctx = stfs_meta_ctx_of(volume);
+    stfs_meta_edit_t edit;
+    stfs_meta_commit_result_t cres;
+    stfs_status_t rc;
+    uint32_t i, need;
+    uint64_t ledger_seq_before;   /* C1②：提交点事实（总账 txn_id）的基值 */
+
+    if (ctx == NULL) {
+        return STFS_ERR_INVALID_HANDLE;
+    }
+    if (ctx->txn.id != txn) {
+        return STFS_ERR_INVALID_ARG; /* 不是当前事务的 id */
+    }
+    if (ctx->txn.state == (uint32_t)STFS_META_TXN_UNCERTAIN) {
+        /*
+         * 不可重试：上一次提交"已写入但完整性不确定"（纪律一）。
+         * 再试一次会制造第二次不确定。必须靠 CRC32C 事后核验 + 降级链处置。
+         */
+        return STFS_ERR_INTEGRITY_UNCERTAIN;
+    }
+    if (ctx->txn.state == (uint32_t)STFS_META_TXN_ABORTED) {
+        return STFS_ERR_TXN_ABORTED;
+    }
+    if (ctx->txn.state == (uint32_t)STFS_META_TXN_COMMITTED) {
+        if (out_commit_seq != NULL) {
+            *out_commit_seq = ctx->mounted_at_seq;
+        }
+        if (out != NULL) {
+            memset(out, 0, sizeof(*out));
+            out->struct_size = (uint32_t)sizeof(*out);
+            out->committed = 1u;
+            out->commit_seq = ctx->mounted_at_seq;
+            out->txn_id = ctx->txn.id;
+        }
+        return STFS_OK; /* 幂等：重复提交不产生第二次写入 */
+    }
+    if (ctx->txn.state != (uint32_t)STFS_META_TXN_BEGUN) {
+        return STFS_ERR_TXN_ABORTED;
+    }
+
+    rc = txn_build_edit(ctx, &edit);
+    if (rc != STFS_OK) {
+        return rc;
+    }
+    if (ctx->txn.structural != 0u) {
+        edit.bump_volume = 1u; /* 结构变更范围：VOLUME 世代 +1（唯一合法场景） */
+    }
+    memset(&cres, 0, sizeof(cres));
+    cres.struct_size = (uint32_t)sizeof(cres);
+    /*
+     * ★ C1（维护者 2026-11-12 裁定 ②）：**提交点的事实必须有一个不依赖出参的判据**。
+     *
+     * 为什么不能只看 `cres.committed`：`cow.c` 在提交点**之后**的失败路径（阶段 E）是
+     *   `return rc`，**没有** `*out = res` ⇒ 出参仍是调用方 memset 的 0 ⇒ 「已提交」这件事
+     *   在出参里看不见（实测：把阶段 E 改回上抛时，`cres.committed` 仍是 0，事务被记成
+     *   ABORTED）。总账的 `txn_id` 则是**提交点自己推进**的，失败路径改不掉它。
+     * 两路取或：ledger 不脏的提交（纯元数据、只动世代）不推进 txn_id，靠 `cres.committed` 兜。
+     */
+    ledger_seq_before = ctx->ledger.txn_id;
+    rc = stfs_meta_edit_commit(ctx, &edit, &cres);
+    txn_absorb_edit(ctx, &edit);
+
+    if (rc != STFS_OK) {
+        /*
+         * ★ C1（维护者 2026-11-12 裁定，独立于阶段 E 的防御）：**先看提交事实，再按错误分类**。
+         *
+         * `cres.committed != 0` ⇒ 提交点已过，这次失败是**提交后清理**（例如阶段 E 归还旧像）。
+         * 此时：
+         *   · 绝不记 ABORTED —— 那是「确定未生效」，会让调用方重试 ⇒ 二次提交；
+         *   · 绝不 `edit_release_mirror_new()` —— 镜像对象此刻就是**刚提交的活像**
+         *     （主体表/快照表/子卷表），释放它 = 毁掉刚生效的元数据；
+         *   · 错误码如实上抛（事实是「清理失败」，不是「成功」）。
+         *
+         * 与下面两条既有语义的关系（不许混）：TIMEOUT 判「数据没写进去」（可重试），
+         *   INTEGRITY_UNCERTAIN 判「写了一半、是否生效不可判」（不可重试），
+         *   本条判「**已生效**、只是清理失败」（不可重试、且**不能**当失败回报给上层去重试）。
+         */
+        if (cres.committed != 0u || ctx->ledger.txn_id != ledger_seq_before) {
+            ctx->txn.state = (uint32_t)STFS_META_TXN_COMMITTED;
+            ctx->stats.txn_commits += 1u;
+            if (out != NULL) {
+                *out = cres;
+            }
+            return rc;
+        }
+        /* ★ 失败回收（镜像侧）：用户对象留在暂存槽里交给 abort（保"重试复用"语义），
+         *   镜像来源对象不属于任何槽 ⇒ 必须在这里归还，否则每次失败提交都漏簇。 */
+        edit_release_mirror_new(ctx, &edit);
+        if (rc == STFS_ERR_TIMEOUT) {
+            /*
+             * "数据未写入" → 可重试：事务保持 BEGUN，镜像回到已提交状态
+             * （新对象虽已写盘但无人引用，重试时复用其簇，不重复分配）。
+             */
+            if (stfs_meta_tables_load(ctx) != STFS_OK) {
+                /* 再同步失败：镜像回到确定态（无行），绝不半新半旧 */
+                ctx->subject_table.head.count = 0u;
+            }
+        } else if (rc == STFS_ERR_INTEGRITY_UNCERTAIN) {
+            /*
+             * 不可重试：状态置 UNCERTAIN，并要求恢复（不假装干净回滚）。
+             * 但**内存镜像仍回到盘上可见状态**：不确定的是"是否已写入"，
+             * 而"谁可见"不能跟着一起不确定——否则读者会在同一份上下文里
+             * 看到一个从未提交过的版本。
+             */
+            ctx->txn.state = (uint32_t)STFS_META_TXN_UNCERTAIN;
+            ctx->stats.txn_uncertain += 1u;
+            /*
+             * ★ T6（2026-11-11 设计裁定）：事务终局**不确定** ⇒ 向卷内事件队列投递一条
+             *   `STFS_EVENT_APPEND_UNCERTAIN_PENDING`（"提交是否生效不可判"是可观察事实，不是错误码能替的：
+             *   `stfs_meta_txn_commit` 已经把 `INTEGRITY_UNCERTAIN` 返回给调用方，但
+             *   **下一次挂载的人看不到那次返回值** —— 他只能看队列）。
+             *
+             * 为什么生产者落在这里：这是 40 里**唯一**"提交点状态不可判"的终局时刻
+             *   （`:379` 的 `STFS_ERR_INTEGRITY_UNCERTAIN` 分支），其余分支都能给出确定结论
+             *   （ABORTED = 没生效、COMMITTED = 生效）。投递失败不改提交语义，只计 `ev_dropped`。
+             */
+            {
+                stfs_deferred_event_t ev;
+
+                (void)memset(&ev, 0, sizeof(ev));
+                ev.struct_size = (uint32_t)sizeof(ev);
+                ev.kind = (uint32_t)STFS_EVENT_APPEND_UNCERTAIN_PENDING;   /* = 3：追加/提交不确定待办 */
+                (void)stfs_meta_event_push((stfs_handle_t)(uintptr_t)ctx, &ev, NULL);
+            }
+            if (stfs_meta_tables_load(ctx) != STFS_OK) {
+                /* 再同步失败：镜像回到确定态（无行），绝不半新半旧 */
+                ctx->subject_table.head.count = 0u;
+            }
+        } else {
+            /* 确定未生效（含"可能半写"→ 由 CRC32C 识别并丢弃）：回滚并重同步镜像。 */
+            ctx->txn.state = (uint32_t)STFS_META_TXN_ABORTED;
+            ctx->stats.txn_aborts += 1u;
+            if (stfs_meta_tables_load(ctx) != STFS_OK) {
+                /* 再同步失败：镜像回到确定态（无行），绝不半新半旧 */
+                ctx->subject_table.head.count = 0u;
+            }
+        }
+        if (out != NULL) {
+            *out = cres;
+        }
+        return rc;
+    }
+
+    ctx->txn.state = (uint32_t)STFS_META_TXN_COMMITTED;
+    ctx->stats.txn_commits += 1u;
+    if (out_commit_seq != NULL) {
+        *out_commit_seq = cres.commit_seq;
+    }
+    /* `affected` 必须**恰好**覆盖实际变更的主体（AC-40.3）：只回报真变了世代的。 */
+    need = edit.affected_count;
+    if (affected_count != NULL) {
+        uint32_t cap = *affected_count;
+
+        *affected_count = need;
+        if (affected != NULL && cap < need) {
+            for (i = 0; i < cap; i++) {
+                affected[i] = edit.affected[i];
+            }
+            if (out != NULL) {
+                *out = cres;
+            }
+            /* 提交已生效（cres.committed = 1）：这里失败的只是回报。 */
+            return STFS_ERR_BUFFER_TOO_SMALL;
+        }
+        if (affected != NULL) {
+            for (i = 0; i < need; i++) {
+                affected[i] = edit.affected[i];
+            }
+        }
+    }
+    if (sync != 0u) {
+        stfs_st_flush_result_t fr;
+
+        /*
+         * B9 修：`out` 是**必填**（`stfs_st_flush` 明确拒 NULL ⇒ `INVALID_ARG`）。
+         * 原先传 NULL 的后果不是"少一个结果"：每次 `sync != 0` 的提交都会在
+         * **提交已生效之后**返回 `INVALID_ARG` —— 屏障从未真正下发，调用方却看到失败，
+         * "持久性"这条如实回报的通道被整条掐断。
+         *
+         * 顺序保证由提交链自己负责（`stfs_meta_edit_commit` 的 C2 阶段：先新对象、
+         * 屏障、后提交点；默认开）；本处是调用方要求的"返回即可持久"那一档：
+         * `sync` 原样透传给设备屏障（力度由调用方给，本层不篡改）。
+         */
+        fr.struct_size = (uint32_t)sizeof(fr);
+        fr.shards_written = 0u;
+        fr.device_barrier = 0u;
+        fr.reserved0 = 0u;
+        rc = stfs_meta_volume_flush(volume, sync, &fr);
+        if (rc != STFS_OK) {
+            if (out != NULL) {
+                *out = cres;
+            }
+            return rc; /* 提交已生效，但屏障失败：如实上抛（调用方据此判断持久性） */
+        }
+    }
+    if (out != NULL) {
+        *out = cres;
+    }
+    return STFS_OK;
+}
+
+stfs_status_t stfs_meta_txn_abort(stfs_handle_t volume, stfs_txn_id_t txn)
+{
+    stfs_meta_context_t *ctx = stfs_meta_ctx_of(volume);
+
+    if (ctx == NULL) {
+        return STFS_ERR_INVALID_HANDLE;
+    }
+    if (ctx->txn.id != txn) {
+        return STFS_ERR_INVALID_ARG;
+    }
+    if (ctx->txn.state == (uint32_t)STFS_META_TXN_UNCERTAIN) {
+        /* 不确定状态不能"回滚了事"：必须走恢复（否则可能丢已写的数据）。 */
+        return STFS_ERR_INTEGRITY_UNCERTAIN;
+    }
+    if (ctx->txn.state == (uint32_t)STFS_META_TXN_BEGUN) {
+        ctx->txn.state = (uint32_t)STFS_META_TXN_ABORTED;
+        ctx->stats.txn_aborts += 1u;
+    }
+    /*
+     * ★ 失败回收的**唯一释放点**：暂存槽里已分配（甚至已写盘）的新版本对象簇。
+     *
+     * 为什么必须在这里归还：提交路径（cow.c::edit_alloc_objects 的 A2a/A2b 与阶段 C）
+     * 会在**分配后**才失败（写对象/组装镜像/日志桥/屏障/总账提交任一步）。那些对象
+     * 此刻没有任何指针引用它们 —— 不归还在盘上就是永久失联的簇。
+     * 实测缺口（2026-10-26 midfailure 用例）：注入"第 N 次分配失败"后
+     * dalloc=7/dfreed=5（N=4）—— 差额正是这里漏掉的 2 簇。
+     *
+     * 为什么放在 abort 而不是 commit 的每个 return：重试路径要求"失败后不丢已分配的簇"
+     * （commit 的可重试语义靠 txn_absorb_edit 把 new_cluster 回写槽里复用）。
+     * 于是"确定放弃"这件事只发生在一处 = abort ⇒ 释放也只能在这一处，两个地方各写一遍
+     * 必然漂移（本项目反复吃亏的"同一逻辑两处实现"）。
+     *
+     * 边界：UNCERTAIN 已在上方拒绝（可能已提交 ⇒ 释放会毁掉活数据）；
+     *       可重试的 TIMEOUT 若调用方选择重试，走的不是 abort（槽里的簇继续复用）。
+     */
+    {
+        uint32_t i;
+        for (i = 0u; i < STFS_META_TXN_SLOTS; i++) {
+            stfs_meta_txn_slot_t *s = &ctx->txn.slots[i];
+            if (s->active != 0u && s->new_cluster != 0u && s->object_clusters != 0u) {
+                (void)stfs_meta_object_free(ctx, s->new_cluster, s->object_clusters);
+            }
+        }
+    }
+    /* 暂存区内容就此作废：它从未被任何镜像或指针引用，故"回滚"就是丢掉它。 */
+    memset(ctx->txn.slots, 0, sizeof(ctx->txn.slots));
+    ctx->txn.slot_count = 0u;
+    ctx->txn.staged_bytes = 0u;
+    ctx->txn.touched_count = 0u;
+    return STFS_OK;
+}
+
+stfs_status_t stfs_meta_txn_state(stfs_handle_t volume, uint32_t *out_state)
+{
+    stfs_meta_context_t *ctx = stfs_meta_ctx_of(volume);
+
+    if (ctx == NULL || out_state == NULL) {
+        return STFS_ERR_INVALID_HANDLE;
+    }
+    *out_state = ctx->txn.state;
+    return STFS_OK;
+}
