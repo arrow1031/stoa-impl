@@ -1,0 +1,83 @@
+CMD:
+$o=@()
+$o += ("=== F.DRV.01/02 TEST " + (Get-Date -Format o) + " ===")
+$o += ("fsd=" + (Get-FileHash "C:\Windows\System32\drivers\stfs-fsd.sys" -Algorithm SHA256).Hash)
+$k="HKLM:\SYSTEM\CurrentControlSet\Control\StFSDiag"
+$o += ("Mounted=" + (Get-ItemProperty $k -Name Mounted -EA SilentlyContinue).Mounted + " disk1Offline=" + (Get-Disk -Number 1 -EA SilentlyContinue).IsOffline)
+$o += "--- 1) dir D:\ ---"
+$o += (& cmd.exe /c "dir D:\ 2>&1" | Out-String)
+$o += "--- 2) vol D: ---"
+$o += (& cmd.exe /c "vol D: 2>&1" | Out-String)
+$o += "--- 3) GetFiles count ---"
+try { $fs=[IO.Directory]::GetFiles('D:\'); $o += ("  GetFiles count=" + $fs.Count) } catch { $in=$_.Exception.InnerException; $o += ("  GetFiles FAIL inner=" + $(if($in){'0x{0:X8}' -f $in.HResult}else{'none'})) }
+$o += "--- 4) WRITE / READ / SHA ---"
+$bytes = New-Object byte[] 262144
+$rnd = New-Object System.Random 4242
+$rnd.NextBytes($bytes)
+$blob = "D:\stfs-fdrv02.bin"
+try {
+  [IO.File]::WriteAllBytes($blob, $bytes)
+  $h1 = (Get-FileHash $blob -Algorithm SHA256).Hash
+  $rb = [IO.File]::ReadAllBytes($blob)
+  $h2 = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($rb)).Replace("-","")
+  $h3 = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($bytes)).Replace("-","")
+  $o += ("  wrote_bytes=" + $bytes.Length + " readback_bytes=" + $rb.Length)
+  $o += ("  sha_source = " + $h3)
+  $o += ("  sha_ondisk = " + $h1)
+  $o += ("  sha_readback = " + $h2)
+  $o += ("  MATCH = " + (($h1 -eq $h2) -and ($h1 -eq $h3)))
+  # äºæ¬¡åï¼è¿½å ä¸ååå®¹ï¼éªè¯å¯éå¤ï¼
+  $b2 = [Text.Encoding]::UTF8.GetBytes("second-write " + (Get-Date -Format o))
+  [IO.File]::WriteAllBytes("D:\stfs-second.txt", $b2)
+  $rt = [IO.File]::ReadAllText("D:\stfs-second.txt")
+  $o += ("  second_file readback_ok=" + ($rt.Length -gt 0) + " content=" + $rt)
+  Remove-Item -LiteralPath $blob -Force -EA SilentlyContinue
+  Remove-Item -LiteralPath "D:\stfs-second.txt" -Force -EA SilentlyContinue
+  $o += "  cleanup ok"
+} catch { $in=$_.Exception.InnerException; $o += ("  IO FAIL: " + $_.Exception.Message + " inner=" + $(if($in){'0x{0:X8}' -f $in.HResult}else{'none'})) }
+$o += "--- 5) keys after IO ---"
+foreach($n in @('CreSt','CreDa','UmCreSt','UmCreOk','WantFile','WantDir','RootIsDir','ArriveProvRc','ArriveXtra','MountPubStage','MountPtLinkLen')){ $v=(Get-ItemProperty $k -Name $n -EA SilentlyContinue).$n; $o += ("  " + $n + " = " + $(if($null -eq $v){"<absent>"}else{$v})) }
+$o -join [Environment]::NewLine
+
+---OUT---
+=== F.DRV.01/02 TEST 2026-11-11T07:37:13.0687502+08:00 ===
+fsd=CBAB4A024A588578A7F66CD9053D1D04CA5A1E5B4C21738F1842C47071B7E2A5
+Mounted=0 disk1Offline=False
+--- 1) dir D:\ ---
+ 驱动器 D 中的卷是 StFS-VOL
+ 卷的序列号是 D300-AB44
+
+ D:\ 的目录
+
+1601/01/01  08:00    <DIR>          .
+1601/01/01  08:00    <DIR>          ..
+2026/11/11  07:29                 1 __probe3.txt
+               1 个文件              1 字节
+               2 个目录 42,355,933,184 可用字节
+
+--- 2) vol D: ---
+ 驱动器 D 中的卷是 StFS-VOL
+ 卷的序列号是 D300-AB44
+
+--- 3) GetFiles count ---
+  GetFiles count=1
+--- 4) WRITE / READ / SHA ---
+  wrote_bytes=262144 readback_bytes=262144
+  sha_source = F62A84E8096E382B4BD1AD9443B15C548D2EE82D4F6BEDCB008C71B3DB0BA6C2
+  sha_ondisk = F62A84E8096E382B4BD1AD9443B15C548D2EE82D4F6BEDCB008C71B3DB0BA6C2
+  sha_readback = F62A84E8096E382B4BD1AD9443B15C548D2EE82D4F6BEDCB008C71B3DB0BA6C2
+  MATCH = True
+  second_file readback_ok=True content=second-write 2026-11-11T07:37:14.2562503+08:00
+  cleanup ok
+--- 5) keys after IO ---
+  CreSt = 0
+  CreDa = 1048832
+  UmCreSt = 0
+  UmCreOk = 179
+  WantFile = 0
+  WantDir = 0
+  RootIsDir = 1
+  ArriveProvRc = 0
+  ArriveXtra = 1
+  MountPubStage = 4
+  MountPtLinkLen = 48

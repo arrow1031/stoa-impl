@@ -1,0 +1,12 @@
+[package]
+name = "vhdx-io"
+version = "0.1.0"
+edition = "2021"
+description = "Byte-offset read/write of a VHDX virtual disk, built on the rust-img-vhdx crate"
+
+[dependencies]
+# crates.io 上的包名是 rust-img-vhdx；库名（lib target）是 img_vhdx
+rust-img-vhdx = "0.6.1"
+
+[profile.release]
+strip = true

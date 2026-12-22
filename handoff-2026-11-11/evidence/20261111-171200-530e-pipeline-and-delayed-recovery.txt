@@ -1,0 +1,35 @@
+=== 530e: publish pipeline + DELAYED RECOVERY (same boot, FsdBootSec=847674251) ===
+
+round A (samples at 10 s granularity):
+ phase    | MountTry | MountOkN | MountLive | PubQueueN | PubWorkerN | PubRunN | PubRc | D_openable
+ base     |    4     |    1     |    1      |    1      |    1       |    1    |   4   |   True
+ offline  |   10     |    1     |    0      |    1      |    1       |    1    |   4   |   False
+ online+5 |   13     |    1     |    0      |    1      |    1       |    1    |   4   |   False
+ online+10|   13     |    1     |    0      |    1      |    1       |    1    |   4   |   False
+ ~+2 min  |   15     |    2     |    1      |    2      |    2       |    2    |   4   |   True   <== RECOVERED
+
+round B (delay characterization, same boot):
+ base     |   15     |    2     |    1      |    2      |    2       |    2    |   4   |   True
+ offline  |   19     |    2     |    0      |    2      |    2       |    2    |   4   |   False
+ on+5s    |   19     |    2     |    0      |    2      |    2       |    2    |   4   |   False
+ on+10s   |   19     |    2     |    0      |    2      |    2       |    2    |   4   |   False
+ on+20s   |   19     |    2     |    0      |    2      |    2       |    2    |   4   |   False
+ on+40s   |   19     |    2     |    0      |    2      |    2       |    2    |   4   |   False
+ on+80s   |   19     |    2     |    0      |    2      |    2       |    2    |   4   |   False
+ on+140s  |   19     |    2     |    0      |    2      |    2       |    2    |   4   |   False
+
+KEY OBSERVATIONS:
+ 1. FsdBootSec identical in all 10 samples => no reboot in between => the numbers are comparable.
+ 2. In round A the volume DID recover (MountOkN 1->2, MountLive 0->1, D: dir + write + sha OK)
+    but only ~1-2 minutes after the online step, NOT within the 10 s sampling window.
+    At that moment PubQueueN/PubWorkerN/PubRunN all incremented together (1->2) => the publish
+    pipeline does run, and it runs only when a mount actually succeeds.
+ 3. In round B no recovery happened within 140 s: MountTry stayed 19 (no further attempts after online),
+    MountLive stayed 0, D: stayed unopenable.
+ 4. Offline step always triggers attempts (MountTry 4->10->13 and 15->19).
+ 5. PubRc stays 4 in every sample (including the recovered state) => PubRc=4 does NOT mean 'publish failed';
+    the healthy baseline also reports 4.
+
+CONCLUSION: the recovery is NOT deterministic and NOT bounded by 10 s. It happened once (1-2 min delay)
+and did not happen at all within 140 s on the next cycle. Any F.DRV.03 criterion must therefore use a
+bounded wait (>=2-3 min) AND repeated trials, and report 'recovered after N s / not recovered in T'.
