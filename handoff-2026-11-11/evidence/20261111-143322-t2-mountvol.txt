@@ -1,0 +1,392 @@
+=== T1 BASELINE 2026-11-11T06:30:54.4443322+08:00 ===
+OS=Microsoft Windows 11 家庭版 Build=22631 Ver=10.0.22631
+Computer=WIN-C9NVLMDP983 PSVer=5.1.22621.2506
+--- driver files ---
+  C:\Windows\System32\drivers\stfs.sys size=370576 mtime=2026-11-10T19:25:56.7713766+08:00 sha256=AD1017BB33D5271AC50529951FEDCBE08B15701276D7C1655B519D07EAD45186
+  C:\Windows\System32\drivers\stfs-fsd.sys size=373648 mtime=2026-11-11T04:09:49.7968114+08:00 sha256=FC33B9ED9BF09456E81CD48D12AFA8C7313288938D02A67182EEE88CABBF73FC
+--- StFSDiag registry (all values) ---
+  AllocBadKnown = 10361060
+  AllocBadMarked = 0
+  AllocBadUnknown = 0
+  AllocCluN = 4
+  AllocCtxHi = 4294934670
+  AllocCtxLen = 512
+  AllocCtxLo = 1619633072
+  AllocDegraded = 0
+  AllocEpoch = 2
+  AllocFlags = 0
+  AllocFree = 10361044
+  AllocReady = 1
+  AllocRechkBad = 0
+  AllocRechkHeld = 0
+  AllocRechkScan = 10361060
+  AllocRechkUnknown = 0
+  AllocScrHi = 4294934670
+  AllocScrLen = 2590265
+  AllocScrLo = 1630732288
+  AllocUsed = 16
+  AllocWalkClu = 16
+  AllocWalkExt = 5
+  ArriveRc = 3221225480
+  ArriveSent = 1
+  BuildTagDeep = 539365640
+  CapacitySectorsLo = 83000000
+  CluScrHi = 4294934670
+  CluScrLo = 1526247424
+  ClusterCountLo = 10361060
+  ClusterSize = 4096
+  CntCreate = 80
+  CreAllocN = 4
+  CreDa = 128
+  CreNewRc = 4294967256
+  CreSt = 0
+  CreStep = 2
+  CreWrN = 8
+  DeepBuildTag = 539365640
+  DeepDeferred = 973717
+  DeepIrqlDrop = 0
+  DeepNoInit = 0
+  DeepOverflow = 0
+  DevCreateSeq = 4
+  DevExtBytes = 25104
+  DevSeq = 4
+  DiagOwnerFsd = 1
+  DiagOwnerProv = 1
+  DirCap = 616
+  DirCls = 3
+  DirDevOk = 1
+  DirFlags = 2
+  DirIsDir = 1
+  DirMinor = 1
+  DirSrc = 1
+  DriverLoaded = 1
+  FlushBarrier = 0
+  FlushCount = 1
+  FlushEnter = 1
+  FlushErrN = 0
+  FlushMinor = 0
+  FlushMsLast = 1
+  FlushMsTotal = 1
+  FlushRc = 0
+  FlushShards = 0
+  Fn = 4
+  FnSeq = 128
+  FreeStage = 5
+  FsCtlCount = 16
+  FsCtlMinor = 0
+  FsdBootSec = 847665016
+  FsdBuild = 379
+  FsMinorMask = 1
+  FsRegistered = 1
+  IoBatchOn = 1
+  IoCallSt = 259
+  IoDone = 0
+  IoOffLo = 34513408
+  IoReads = 161998
+  IoSent = 80990
+  IoTmoAt = 305938
+  IoTmoMs = 100
+  IoWaitRc = 0
+  IoWrites = 0
+  JrnBound = 1
+  JrnCreated = 0
+  JrnRootClu = 2
+  JrnRootSeen = 0
+  LastFsctl = 589992
+  LedgerParseRc = 4294967276
+  MetaOpenRc = 0
+  MountCalls = 1
+  MountDevNameQ = 1
+  MountDrainTmo = 1
+  Mounted = 1
+  MountFail = 0
+  MountFailN = 3
+  MountFailRc = 3221225807
+  MountIsStfs = 1
+  MountMgrNextRc = 0
+  MountNotStfs = 1
+  MountOem4 = 1398031955
+  MountPtBeg = 1
+  MountPtLinkSeen = 1
+  MountPtMatchDev = 1
+  MountPtMatchLink = 0
+  MountPtMatchLnkRc = 3221225658
+  MountPtMatchSym0 = 4456540
+  MountPtMatchSym1 = 7536751
+  MountPtMatchSymLen = 28
+  MountPtMatchUid0 = 0
+  MountPtMatchUidLen = 24
+  MountPtNextRc = 3221225486
+  MountPtOn = 1
+  MountPtP0Dev4 = 4456540
+  MountPtP0Sym4 = 4456540
+  MountPtQAllN = 5
+  MountPtQAllRc = 0
+  MountPtQDevEON = 0
+  MountPtQDevEORc = 0
+  MountPtQDevN = 0
+  MountPtQDevNulN = 0
+  MountPtQDevNulRc = 0
+  MountPtQLinkN = 0
+  MountPtQLinkRc = 3221225485
+  MountPtQLnkMN = 1
+  MountPtQLnkMRc = 0
+  MountPtQn = 0
+  MountPtQrc = 0
+  MountPtQTry = 4
+  MountPtQueryRc = 0
+  MountPtQUidMN = 0
+  MountPtQUidMRc = 0
+  MountPtSeen = 0
+  MountPtTmo = 0
+  MountPtUidSeen = 0
+  MountPtWork = 1
+  MountPublished = 1
+  MountPublishRc = 0
+  MountTry = 4
+  MountVolIrp = 1
+  MountVolRc = 0
+  MountVolRealDevNull = 0
+  MountVolTgtNull = 0
+  MountVolTgtStack = 9
+  MountVolVpbNull = 0
+  ObjScrHi = 4294934670
+  ObjScrLo = 1630208000
+  OpenCap = 1024
+  OpenRemain = 0
+  OpenTabBytes = 73728
+  OpenTargetDir = 0
+  PnpFileObjects = 0
+  PnpMinor = 2
+  ProvAdd = 1
+  ProvAddDup = 1
+  ProvAddDupPath = 1
+  ProvAddEntry = 1
+  ProvAddName = 1
+  ProvAddPath = 1
+  ProvAddWin = 1
+  ProvAlive = 1
+  ProvBootSec = 847665016
+  ProvBusRel = 0
+  ProvChildVolAbort = 1
+  ProvChildVolGlobalRaw = 0
+  ProvChildVolOn = 0
+  ProvChildVolParamRaw = 0
+  ProvDisBegin = 1
+  ProvDisEnd = 1
+  ProvDisIfRc = 0
+  ProvDisLkRc = 0
+  ProvDispDef = 5
+  ProvDisRdAfter = 1
+  ProvDisRdBefore = 1
+  ProvDynStep = 3
+  ProvEnableRc = 0
+  ProvEnableRun = 1
+  ProvEnableStop = 0
+  ProviderEnableRc = 0
+  ProvIdQ = 1
+  ProvIfRc = 3221225659
+  ProvIoctlIn = 5636144
+  ProvIoctlNo = 5636144
+  ProvMgrProbeOn = 0
+  ProvNameQ = 1
+  ProvPdoHasVpb = 1
+  ProvPdoTgtSame = 0
+  ProvPdoType = 7
+  ProvRealIfRc = 0
+  ProvRootDev = 1
+  ProvRootOn = 1
+  ProvRootRole = 1
+  ProvRootRptRc = 0
+  ProvSetRc = 0
+  ProvStableGuidQ = 1
+  ProvStaticSkip = 1
+  QiSrc = 2
+  QR0 = 262184
+  QR1 = 2228280
+  QR2 = 262184
+  QR3 = 590360
+  QR4 = 2228280
+  QR5 = 262184
+  QR6 = 590360
+  QR7 = 2228280
+  QSt = 0
+  QvCap = 116
+  QvCls = 5
+  QvLblFull = 16
+  QvLblPut = 16
+  QvSrc = 2
+  RawOobCnt = 1
+  RawOobLba = 65536
+  RawOobMax = 32768
+  RawOobN = 10
+  RdCnt = 8
+  RdLba = 67409
+  RdMdl = 1
+  RdN = 80986
+  RdPosLo = 0
+  RdRc = 0
+  RdSd = 8
+  RdTmo = 100
+  RdTo = 0
+  RdWantU = 1048576
+  RenBase = 0
+  RenEnter = 0
+  RenFirst4 = 0
+  RenLen = 0
+  RenNameLen = 0
+  RenPrefixStrip = 0
+  RenReplace = 0
+  RenRootDir = 0
+  RenSeen = 0
+  RwA1 = 1
+  RwA2 = 1
+  RwA3 = 1
+  RwA4 = 1
+  RwA5 = 1
+  RwA6 = 1
+  RwMounted = 1
+  RwOptinRc = 0
+  RwOptinSeen = 1
+  S1Enter = 1
+  S1GlobalRaw = 0
+  S1Param0 = 1
+  S1ParamRaw = 0
+  S1RegLen = 104
+  S1SvcA = 7536756
+  S1SvcB = 6684787
+  S1SvcC = 0
+  S1SvcD = 0
+  SectorSize = 512
+  SetBasicOk = 1
+  SetInfoCls = 0
+  SiCls = 0
+  SiEnter = 0
+  StageHi = 4294934670
+  StageLen = 4096
+  StageLo = 1627455488
+  StepOk = 8
+  StepTry = 7
+  TgtFlags = 16
+  TgtNameA = 0
+  TgtNameB = 0
+  TgtNameLen = 0
+  TgtStack = 9
+  TgtType = 7
+  UmClOk = 61
+  UmCreOk = 92
+  UmCreSt = 0
+  UmCuOk = 61
+  UmDirOk = 0
+  UmDirSt = 3221225485
+  UmFsOk = 0
+  UmQiOk = 9
+  UmQiSt = 0
+  UmQvOk = 39
+  UmQvSt = 0
+  UmRdOk = 0
+  UmRdSt = 0
+  UmSiOk = 0
+  UmSiSt = 0
+  UmWrOk = 0
+  UmWrSt = 3221225473
+  VolBusRel = 0
+  VolumeCloseRc = 0
+  VpbInDev = 0
+  VpbInFlags = 0
+  VpbInReal = 1
+  VpbInRef = 0
+  VpbPtrHi = 4294934670
+  VpbPtrLo = 1541115312
+  VpbRealHi = 4294934670
+  VpbRealLo = 1540586304
+  VpbRealMe = 1
+  VpbTag = 1
+  VpbTgtEqReal = 0
+  VpbTgtHi = 4294934670
+  VpbTgtLo = 1541722176
+  VpbTgtMe = 0
+  VR0 = 83951640
+  VR1 = 65660
+  VR2 = 327796
+  VR3 = 65660
+  VR4 = 327796
+  VR5 = 65660
+  VR6 = 327796
+  VR7 = 83951640
+  VSt = 0
+  WorkerFail = 0
+  WorkerLowStack = 0
+  WorkerRuns = 6295
+  WrMdl = 1
+  WrOffLo = 925696
+  WrWantU = 4096
+
+=== T2 F.DRV.01 mountvol / Get-Volume 06:30:55 ===
+--- mountvol raw ---
+创建、删除或列出卷装入点。
+
+MOUNTVOL [drive:]path VolumeName
+MOUNTVOL [drive:]path /D
+MOUNTVOL [drive:]path /L
+MOUNTVOL [drive:]path /P
+MOUNTVOL /R
+MOUNTVOL /N
+MOUNTVOL /E
+MOUNTVOL drive: /S
+
+    path        指定装入点将驻留的现有 NTFS 目录。
+    VolumeName  指定装入点的目标的卷名称。
+    /D          从指定的目录中删除卷装入点。
+    /L          列出指定目录的已装入的卷名称。
+    /P          从指定目录删除卷装入点，卸下此卷并使此卷无法装入。你可以创建
+                一个卷来再次使此卷可以装入。
+    /R          删除不在系统中的、卷的装入点目录和注册表设置。
+    /N          禁用新卷的自动装入。
+    /E          再次启用新卷的自动装入。
+    /S          将 EFI 系统分区装载到提供的驱动器。
+
+当前装入点的 VolumeName 可能值为:
+
+    \\?\Volume{735d44fb-4987-481c-bfed-35d7d407b86b}\
+        C:\
+
+    \\?\Volume{52cb3927-4e6e-4f52-a010-4ca30375fc9c}\
+        *** 无装入点 ***
+
+    \\?\Volume{37774c71-3792-664f-b9b4-d771b33a5b35}\
+拒绝访问。
+
+--- match guid: NO ---
+--- Get-Volume ---
+
+DriveLetter FriendlyName FileSystemType DriveType HealthStatus Operational
+                                                               Status     
+----------- ------------ -------------- --------- ------------ -----------
+            ESP          FAT32          Fixed     Healthy      OK         
+C           Windows      NTFS           Fixed     Healthy      OK         
+
+
+
+--- Get-Disk ---
+
+Number FriendlyName         Size PartitionStyle OperationalStatus IsOfflin
+                                                                         e
+------ ------------         ---- -------------- ----------------- --------
+     0 QEMU HARDDISK 64424509440 GPT            Online               False
+     1 QEMU HARDDISK 42949672960 MBR            Online               False
+
+
+
+--- Get-Partition ---
+
+DiskNumber PartitionNumber DriveLetter        Size Type    
+---------- --------------- -----------        ---- ----    
+         0               1                16759808 Reserved
+         0               2               104857600 System  
+         0               3                16777216 Reserved
+         0               4           C 64285048832 Basic   
+
+
+
+--- DirExists(vpath) = False

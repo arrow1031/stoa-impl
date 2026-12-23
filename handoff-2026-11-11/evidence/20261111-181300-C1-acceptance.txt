@@ -1,0 +1,30 @@
+=== C1 ACCEPTANCE (sha 1BA1932B..., fixed device name \Device\StfsVol) ===
+time = 2026-11-11T18:11:33 +08:00 ;  FsdBootSec = 847678238 (constant within the run)
+
+CRITERION 1 - first boot not degraded:  PASS
+  dir D:\  -> 驱动器 D 中的卷是 StFS-VOL / 卷的序列号是 D300-AB44
+  write 262144 B -> read-back sha match = True
+  MountLive = 1
+  (note: DevNameBusy = 1 already at first boot)
+
+CRITERION 2 - remount after offline/online:  FAIL
+  after offline      : MountLive=0 D_openable=False MountTry=14 DevNameBusy=1
+  after online + 3 s : MountLive=0 D_openable=False MountTry=14   (no new attempt)
+  explicit open D:\  : returned False
+  after +5 s         : MountLive=0 D_openable=False MountTry=14 MountOkNd=0
+                       DevNameBusy=1 DosResolveRc=0xC00000BA DosLetter=68 MountLastRc=0xC000014F
+  write after remount: n/a (D: not openable)
+
+CRITERION 3 - \??\D: still resolves to the current device:
+  DosResolveRc = 0xC00000BA = STATUS_FILE_IS_A_DIRECTORY  (NOT 0xC0000034)
+  DosLetter    = 68 = 'D'
+  => the name resolves to OUR device and is rejected by our own root-decide
+
+CRITERION 4 (pre-registered counter-evidence):  TRIGGERED
+  Because (2) is False while (3) = 0xC00000BA, the dangling name is NOT the only cause;
+  MountMgr did not update the link to the new device. Next step per the plan:
+  investigate whether MountMgr rebuilds the link at all (real mechanism gap).
+
+EXTRA OBSERVATION: DevNameBusy = 1 at the very first boot (mount still succeeded).
+  So the fixed-name retry path was already exercised on a clean boot; per the lead this is a
+  positive signal (teardown lag exposed) - reported as such, not as a regression.

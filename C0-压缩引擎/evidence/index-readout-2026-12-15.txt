@@ -1,0 +1,6 @@
+# model: page=4096 B, payload=4088 B, baseline payload=4072 B, inline_limit=1992 B
+# corpus: files=834 bytes=35808461
+pages=1  chunk=4096  B  data_saved= 29.30%  total_saved= 28.69%  data_clusters=9212->6513 (+idx 56)  aligned_4k_amp avg=1.63 p95=2 max=2  OK(<=2x)  unaligned_4k max=0 avg=0.00  comp=290.9MB/s decomp=824.7MB/s  pages cmp/raw=8354/727  OK(>=25%)
+pages=2  chunk=8192  B  data_saved= 29.30%  total_saved= 29.04%  data_clusters=9212->6513 (+idx 24)  aligned_4k_amp avg=1.63 p95=2 max=2  OK(<=2x)  unaligned_4k max=3 avg=2.33  comp=308.0MB/s decomp=891.1MB/s  pages cmp/raw=8354/727  OK(>=25%)
+pages=4  chunk=16384 B  data_saved= 29.30%  total_saved= 29.17%  data_clusters=9212->6513 (+idx 12)  aligned_4k_amp avg=1.63 p95=2 max=2  OK(<=2x)  unaligned_4k max=4 avg=2.36  comp=320.5MB/s decomp=895.4MB/s  pages cmp/raw=8354/727  OK(>=25%)
+pages=8  chunk=32768 B  data_saved= 29.30%  total_saved= 29.23%  data_clusters=9212->6513 (+idx 6)  aligned_4k_amp avg=1.63 p95=2 max=2  OK(<=2x)  unaligned_4k max=4 avg=2.36  comp=325.6MB/s decomp=955.0MB/s  pages cmp/raw=8354/727  OK(>=25%)

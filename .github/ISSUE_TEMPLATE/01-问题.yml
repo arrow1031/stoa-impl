@@ -1,0 +1,62 @@
+name: 问题（现象）
+description: 报一个可复现的现象；不需要你判断根因，定位交给测试线
+title: "[现象] "
+labels: ["状态:待定位"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        按 `docs/OPS-MODEL.md`：**报现象的人不需要判根因**。
+        但下列四项缺一不可——缺任何一项，lead 会退单。
+  - type: input
+    id: when
+    attributes:
+      label: 发生时间（精确到分钟，带时区）
+      placeholder: "2026-12-09 00:33 +08:00"
+    validations:
+      required: true
+  - type: textarea
+    id: symptom
+    attributes:
+      label: 现象
+      description: 你看到的 vs 你期望的；带原始报错行（贴原文，不要改写）
+      placeholder: |
+        看到的：
+        期望的：
+        原文：
+    validations:
+      required: true
+  - type: input
+    id: log
+    attributes:
+      label: 日志/证据路径
+      description: 绝对路径或仓库内相对路径；没有就写「无」
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: 最小复现
+      description: 一条命令或一串操作；能缩短就缩短
+      render: shell
+    validations:
+      required: true
+  - type: dropdown
+    id: scope
+    attributes:
+      label: 你怀疑的影响面（可以选「不知道」）
+      multiple: true
+      options:
+        - 05-API装配层
+        - 20-兼容层与安全路径
+        - 30-存储抽象层
+        - 40-元数据引擎
+        - 50-日志体系与恢复
+        - 60-跨文件区
+        - 70-文件块与分配
+        - 80-翻译层与热缓存
+        - 90-程序文件夹优化
+        - windows-driver
+        - tools
+        - verify（装置/判据）
+        - 不知道

@@ -1,0 +1,21 @@
+=== VERIFY-VOLUME PROBE, four timepoints (build IDFRONT, sha 58453952...) ===
+FsdBootSec = 847680855 ; state at A: D_open = True (healthy)
+
+point | VerifyCalls | LoadFsCalls | PnpMinor | MountLive | MountTry | D_open
+A steady baseline (online)   | absent | absent | 2 | 1 |  (not sampled) | True
+B offline + 5 s              | absent | absent | 2 | 1 |  (not sampled) | False
+C offline + 15 s             | absent | absent | 2 | 1 |  12            | False
+D after explicit open        | absent | absent | 2 | 1 |  12            | False
+
+FINDING: VerifyCalls and LoadFsCalls do NOT EXIST in this build (IDFRONT).
+  => the counters that the probe relies on were never implemented in the delivered image,
+     so this round cannot answer 'does I/O manager verify the volume'.
+  => need the build that actually adds VerifyCalls / LoadFsCalls (the one that splits
+     IRP_MN_VERIFY_VOLUME from IRP_MN_LOAD_FILE_SYSTEM).
+
+SECOND FINDING (reproduces the IDFRONT observation):
+  MountLive stayed 1 in every offline sample (B, C, D) while D_open went False at B.
+  => the driver still believes the volume is mounted after the disk is taken away.
+  MountTry also stopped moving (12 at C and D): no new mount attempt is issued after online/offline.
+
+PnpMinor = 2 in all samples (worth noting: it does not change across the offline transitions).
