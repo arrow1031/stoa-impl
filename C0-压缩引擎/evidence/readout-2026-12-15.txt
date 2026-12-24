@@ -1,0 +1,31 @@
+# model: payload=4072 B, chunk_header=16 B, entropy_threshold=7.50, probe_sample=4096 B
+# corpus: files=836 bytes=37832977
+total  K=1   chunk=4072  B  nz=37818649B  saved=  0.00%  chunks(cmp/raw)=0/9706  amp avg=1.00 p95=1 max=1 <=2x=100.0%  comp=280.8MB/s decomp=0.0MB/s  probe_skip=7.3% false_skip=0.0% skip_comp_time=1.8%  zero_chunks=4
+total  K=2   chunk=8144  B  nz=37822721B  saved=  9.15%  chunks(cmp/raw)=888/4198  amp avg=1.00 p95=1 max=1 <=2x=100.0%  comp=292.3MB/s decomp=727.0MB/s  probe_skip=7.0% false_skip=0.0% skip_comp_time=1.1%  zero_chunks=2
+total  K=4   chunk=16288 B  nz=37830865B  saved= 25.90%  chunks(cmp/raw)=1991/816  amp avg=2.22 p95=3 max=3 <=2x=50.2%  comp=334.9MB/s decomp=664.7MB/s  probe_skip=6.4% false_skip=0.0% skip_comp_time=1.2%  zero_chunks=1
+total  K=8   chunk=32576 B  nz=37830865B  saved= 31.61%  chunks(cmp/raw)=1321/392  amp avg=4.22 p95=7 max=7 <=2x=22.2%  comp=370.9MB/s decomp=675.1MB/s  probe_skip=5.3% false_skip=0.0% skip_comp_time=1.3%  zero_chunks=1
+total  K=16  chunk=65152 B  nz=37832977B  saved= 34.76%  chunks(cmp/raw)=923/299  amp avg=7.20 p95=12 max=15 <=2x=18.5%  comp=405.7MB/s decomp=710.0MB/s  probe_skip=3.8% false_skip=0.0% skip_comp_time=1.3%  zero_chunks=0
+# category: docs
+docs   K=1   chunk=4072  B  nz=7148281 B  saved=  0.00%  chunks(cmp/raw)=0/1914  amp avg=1.00 p95=1 max=1 <=2x=100.0%  comp=230.3MB/s decomp=0.0MB/s  probe_skip=0.0% false_skip=0.0% skip_comp_time=0.0%  zero_chunks=0
+docs   K=2   chunk=8144  B  nz=7148281 B  saved=  4.02%  chunks(cmp/raw)=77/967  amp avg=1.00 p95=1 max=1 <=2x=100.0%  comp=249.8MB/s decomp=745.1MB/s  probe_skip=0.0% false_skip=0.0% skip_comp_time=0.0%  zero_chunks=0
+docs   K=4   chunk=16288 B  nz=7148281 B  saved= 22.88%  chunks(cmp/raw)=427/194  amp avg=2.46 p95=3 max=3 <=2x=31.9%  comp=287.8MB/s decomp=612.8MB/s  probe_skip=0.0% false_skip=0.0% skip_comp_time=0.0%  zero_chunks=0
+docs   K=8   chunk=32576 B  nz=7148281 B  saved= 26.23%  chunks(cmp/raw)=295/130  amp avg=4.45 p95=6 max=6 <=2x=19.8%  comp=317.3MB/s decomp=639.2MB/s  probe_skip=0.0% false_skip=0.0% skip_comp_time=0.0%  zero_chunks=0
+docs   K=16  chunk=65152 B  nz=7148281 B  saved= 29.89%  chunks(cmp/raw)=234/111  amp avg=6.57 p95=12 max=12 <=2x=17.1%  comp=341.2MB/s decomp=649.5MB/s  probe_skip=0.0% false_skip=0.0% skip_comp_time=0.0%  zero_chunks=0
+# category: src
+src    K=1   chunk=4072  B  nz=14826174B  saved=  0.00%  chunks(cmp/raw)=0/3899  amp avg=1.00 p95=1 max=1 <=2x=100.0%  comp=290.6MB/s decomp=0.0MB/s  probe_skip=0.0% false_skip=0.0% skip_comp_time=0.0%  zero_chunks=0
+src    K=2   chunk=8144  B  nz=14826174B  saved= 15.52%  chunks(cmp/raw)=605/1490  amp avg=1.00 p95=1 max=1 <=2x=100.0%  comp=305.4MB/s decomp=671.7MB/s  probe_skip=0.0% false_skip=0.0% skip_comp_time=0.0%  zero_chunks=0
+src    K=4   chunk=16288 B  nz=14826174B  saved= 35.03%  chunks(cmp/raw)=995/216  amp avg=2.30 p95=3 max=3 <=2x=56.8%  comp=352.3MB/s decomp=662.6MB/s  probe_skip=0.0% false_skip=0.0% skip_comp_time=0.0%  zero_chunks=0
+src    K=8   chunk=32576 B  nz=14826174B  saved= 42.32%  chunks(cmp/raw)=636/163  amp avg=3.62 p95=5 max=6 <=2x=22.0%  comp=385.9MB/s decomp=671.9MB/s  probe_skip=0.0% false_skip=0.0% skip_comp_time=0.0%  zero_chunks=0
+src    K=16  chunk=65152 B  nz=14826174B  saved= 45.55%  chunks(cmp/raw)=489/142  amp avg=5.67 p95=9 max=10 <=2x=19.6%  comp=425.6MB/s decomp=749.8MB/s  probe_skip=0.0% false_skip=0.0% skip_comp_time=0.0%  zero_chunks=0
+# category: bin
+bin    K=1   chunk=4072  B  nz=13208112B  saved=  0.00%  chunks(cmp/raw)=0/3245  amp avg=1.00 p95=1 max=1 <=2x=100.0%  comp=261.9MB/s decomp=0.0MB/s  probe_skip=2.0% false_skip=0.0% skip_comp_time=0.5%  zero_chunks=4
+bin    K=2   chunk=8144  B  nz=13212184B  saved=  6.35%  chunks(cmp/raw)=206/1417  amp avg=1.00 p95=1 max=1 <=2x=100.0%  comp=259.1MB/s decomp=925.9MB/s  probe_skip=1.9% false_skip=0.0% skip_comp_time=0.3%  zero_chunks=2
+bin    K=4   chunk=16288 B  nz=13220328B  saved= 21.89%  chunks(cmp/raw)=569/243  amp avg=2.23 p95=3 max=3 <=2x=43.2%  comp=294.4MB/s decomp=707.5MB/s  probe_skip=2.2% false_skip=0.0% skip_comp_time=0.6%  zero_chunks=1
+bin    K=8   chunk=32576 B  nz=13220328B  saved= 28.23%  chunks(cmp/raw)=390/17  amp avg=5.45 p95=7 max=7 <=2x=8.5%  comp=331.5MB/s decomp=699.4MB/s  probe_skip=2.0% false_skip=0.0% skip_comp_time=0.4%  zero_chunks=1
+bin    K=16  chunk=65152 B  nz=13222440B  saved= 31.61%  chunks(cmp/raw)=200/5  amp avg=10.65 p95=13 max=15 <=2x=1.8%  comp=363.4MB/s decomp=702.3MB/s  probe_skip=2.4% false_skip=0.0% skip_comp_time=0.4%  zero_chunks=0
+# category: media
+media  K=1   chunk=4072  B  nz=2636082 B  saved=  0.00%  chunks(cmp/raw)=0/648  amp avg=1.00 p95=1 max=1 <=2x=100.0%  comp=1191.6MB/s decomp=0.0MB/s  probe_skip=100.0% false_skip=0.0% skip_comp_time=100.0%  zero_chunks=0
+media  K=2   chunk=8144  B  nz=2636082 B  saved=  0.00%  chunks(cmp/raw)=0/324  amp avg=1.00 p95=1 max=1 <=2x=100.0%  comp=2104.0MB/s decomp=0.0MB/s  probe_skip=100.0% false_skip=0.0% skip_comp_time=100.0%  zero_chunks=0
+media  K=4   chunk=16288 B  nz=2636082 B  saved=  0.00%  chunks(cmp/raw)=0/163  amp avg=1.00 p95=1 max=1 <=2x=100.0%  comp=2313.6MB/s decomp=0.0MB/s  probe_skip=100.0% false_skip=0.0% skip_comp_time=100.0%  zero_chunks=0
+media  K=8   chunk=32576 B  nz=2636082 B  saved=  0.00%  chunks(cmp/raw)=0/82  amp avg=1.00 p95=1 max=1 <=2x=100.0%  comp=2229.8MB/s decomp=0.0MB/s  probe_skip=100.0% false_skip=0.0% skip_comp_time=100.0%  zero_chunks=0
+media  K=16  chunk=65152 B  nz=2636082 B  saved=  0.00%  chunks(cmp/raw)=0/41  amp avg=1.00 p95=1 max=1 <=2x=100.0%  comp=2451.7MB/s decomp=0.0MB/s  probe_skip=100.0% false_skip=0.0% skip_comp_time=100.0%  zero_chunks=0
