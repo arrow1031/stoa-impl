@@ -1,0 +1,34 @@
+=== A/B IGNITION TEST (ab-fire.ps1) ===
+time = 2026-11-11T17:49:22 +08:00
+fsd  = 530e (67C482A3...);  FsdBootSec = 847676925 in EVERY sample (consistent => no reboot mid-run)
+
+[T0-base]                D_openable=True   MountTry=4  MountOkN=1 MountLive=1 MountLiveKeep=2 Pub=1/1/1 skip=0/0 MountLastRc=0          CapSec=83000000 Oem4=1398031955
+offline_seen=True waited_s=5
+[T1-offline-settled]     MountTry=6  MountOkN=1 MountLive=0 MountLiveKeep=2 Pub=1/1/1 skip=0/0 MountLastRc=0xC000014F CapSec=32734    Oem4=0
+A: 60 s IDLE              A0=6  A1=12  delta=+6     (expected 0)
+[T2-after-60s-idle]      MountTry=12 MountOkN=1 MountLive=0 MountLiveKeep=2 Pub=1/1/1 skip=0/0 MountLastRc=0xC000014F CapSec=32768    Oem4=0
+[T3-online-before-fire]  MountTry=12 (unchanged after online)
+B: explicit open D:\     returned=False (D: not openable)
+B:                        B0=12 B1=12 delta=0      (expected >0)
+[T4-after-fire-5s]       MountTry=12 MountOkN=1 MountLive=0 Pub=1/1/1 skip=0/0 CapSec=32768 Oem4=0
+D_openable(after)=False ; WRITE_SKIP
+
+RESULTS AGAINST THE PRE-REGISTERED TABLE:
+  A_delta = +6  (NOT 0)  => per the table: some component IS actively retrying during idle,
+                            so the 'nobody fires' hypothesis does NOT hold.
+                            Note WHERE it retries: CapSec=32734/32768 = the unnamed 16 MB device.
+  B_delta = 0  and the explicit open returned False => per the table: the open could not ignite;
+                            either the \??\D: link is dangling (option C: device-name stabilisation)
+                            or the old volume was never really unloaded.
+
+ADDITIONAL FACTS:
+  * MountTry rose 4->6 immediately at offline, then 6->12 during the 60 s idle window.
+  * After online, MountTry did NOT move at all (12 -> 12) in the 5 s window.
+  * The open call never reached the FSD (no attempt recorded, no state change).
+  * Pub counters never moved in the whole run (1/1/1) - no successful mount happened.
+
+INTERPRETATION (for unit-drv01):
+  the retry loop exists but spins on the WRONG device (16 MB unnamed), and it stops as soon as the
+  disk comes back online; the user-mode open of D: cannot even reach the device (path not found),
+  so 'fire by open' is impossible in this state.  Fixing the target device of the retry loop and/or
+  re-establishing \??\D: looks like the two candidate directions (options C/old-volume-unload).

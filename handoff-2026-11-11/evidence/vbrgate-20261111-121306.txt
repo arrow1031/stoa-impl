@@ -1,0 +1,54 @@
+# 真机证据：挂载前 OEM 身份校验（94f1c8b）
+
+> 采集时间：2026-11-11 12:13:06（客机本地 04:13:06，Asia/Shanghai +8）
+> 驱动：`stfs-fsd.sys` = `FC33B9ED9BF09456`（含 VBR 门，**不含**后来被撤销的 sweep 接线）
+> 客机：QEMU nano11 + WHPX，40 GB `target40.img`（签名 `e41368fa`）
+> 控制面：HTTP 18082 `/result?tag=vbrgate`
+
+## 原始导出（未加工）
+
+```
+=== VBR GATE RESULT 04:13:06 ===
+fsd = FC33B9ED9BF09456
+Mounted=1  RwMounted=1  Capacity=83000000
+--- VBR 门 ---
+MountIsStfs=1  MountNotStfs=1  MountOem4=1398031955  MountVbrRc=0
+--- target 身份 ---
+TgtNameRc=0  TgtNameLen=0  TgtType=7
+TgtNameA=0  TgtNameB=0
+--- 挂载 ---
+MountVolRc=0  MountFailRc=3221225807  MountTry=4  MountCalls=1
+vol 可访问 = False
+```
+
+## 逐项判读
+
+| 键 | 值 | 含义 |
+| --- | --- | --- |
+| `MountVbrRc` | 0 | LBA0 读取成功 |
+| `MountOem4` | 1398031955 = `0x53544653` | 按字节序还原为 `STFS`（S=0x53 最高位） |
+| `MountIsStfs` | 1 | **至少一次**识别为 StFS 卷并放行 |
+| `MountNotStfs` | 1 | **至少一次**拒绝非 StFS 设备 |
+| `Mounted` | 1 | 卷挂载成功 |
+| `RwMounted` | 1 | RW 挂载成功 |
+| `CapacitySectorsLo` | 83000000 | 40 GB 正确识别（对比失败时是 32768 ≈ 16 MB） |
+| `MountVolRc` | 0 | 挂载 IRP 最终成功 |
+
+## 为什么 `MountIsStfs=1` 与 `MountNotStfs=1` 同时为 1
+
+两个键都是**累计计数**（不是互斥状态）：重启后 MountMgr 先交来一个无名 16 MB 设备（被拒，`MountNotStfs` 累加），
+随后交来真实 40 GB 分区（放行，`MountIsStfs` 累加）。这正是设计的意图：
+**挡掉错的、放行对的**，而不是把「不是我的设备」当成「我的盘坏了」。
+
+对照修复前（`626A5A9A`，无 VBR 门）：
+```
+Mounted=0  CapacitySectorsLo=32768  MountVolRc=3221225807 (0xC000003F)
+TgtNameRc=0  TgtNameLen=0   ← target 是无名设备
+```
+
+## 已知缺口（如实记录）
+
+`vol 可访问 = False` —— 用 `[IO.Directory]::Exists("\\?\\Volume{e41368fa-...}\")` 判定为否，
+但同一次采集里 `Mounted=1` / `MountVolRc=0`。**该路径判据本身不成立**，
+不足以推翻「已挂载」，但**也没有**独立确认卷确实可访问。
+⇒ 卷可访问性需要另一次采集用 `Get-Volume` 或直接 `[IO.File]` 创建测试文件来证。

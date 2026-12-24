@@ -1,0 +1,107 @@
+; stfs.inf — StFS 文件系统驱动（非 PnP 的 FS 服务）安装描述
+; ============================================================================
+; 形状说明（重要）：FSD 不是 PnP 设备驱动 ⇒ 用传统「DefaultInstall」路径，
+; 不用 [Manufacturer]/硬件 ID。AddService 是真正的注册点；StartType=1 见下。
+;
+;   · ServiceType = 2 (SERVICE_FILE_SYSTEM_DRIVER)
+;   · StartType   = 1 (SERVICE_SYSTEM_START)：FS 必须在媒体出现前注册
+;     （DriverEntry 里 IoRegisterFileSystem），否则系统不会向它广播 MOUNT_VOLUME；
+;     即便在启动早期被调用也安全 —— 只认领自己的卷，其它卷回 UNRECOGNIZED_VOLUME。
+;   · 本 INF **只装驱动服务**。用户态格式化引擎 uStfs.dll 单独放
+;     %SystemRoot%\System32\（见 README §3），不归本 INF copy（避免把 non-driver
+;     二进制塞进 driver store）。
+;
+; Win11 注：pnputil /add-driver 只处理 PnP 包，对非 PnP 的 FSD 无效；
+; 安装请用 sc create/sc config（测试期，README §3 给命令）或 InfDefaultInstall
+; （传统路径，部分策略会拦）。签名要求与驱动一致（测试签名 / WHQL）。
+
+[Version]
+Signature   = "$Windows NT$"
+; ★卷身份的边界（2026-11-08，实测归因）：
+;   这个 root-enumerated devnode 只是 provider **服务/总线**的宿主，**永远不是卷**。
+;   Windows 的 \\?\Volume{GUID} 与 Get-Partition.AccessPaths 只认"卷 devnode"；
+;   把 MOUNTDEV 注册在 root PDO 上只会让 MountMgr 问到一个假设备（代码已明确
+;   ProvStaticSkip 跳过它）。真正的卷身份必须来自本驱动在 bus 下枚举的
+;   child PDO（见 windows-driver/stfs.inf 与 B6-NATIVE-VOLUME-PLAN.md §P2）。
+;   e2e 当前消费本文件；在 child PDO 落地前，这里的功能段保持不动，避免并行流红点漂移。
+; Use the built-in System class for a kernel PnP function driver; the generic
+; Volume class is intentionally avoided because it synthesizes ROOT\VOLUME.
+Class       = System
+ClassGuid   = {4D36E97D-E325-11CE-BFC1-08002BE10318}
+Provider    = %ProviderName%
+CatalogFile = stfs.cat
+DriverVer   = 10/26/2026,1.0.0.0
+
+[DestinationDirs]
+DefaultDestDir = 12            ; %SystemRoot%\System32\drivers
+
+[SourceDisksNames]
+1 = %DiskName%,,,
+
+[SourceDisksFiles]
+stfs.sys = 1
+stfs-fsd.sys = 1
+
+[DefaultInstall]
+CopyFiles = Stfs.DriverFiles
+
+[DefaultInstall.Services]
+AddService = stfs, 0x00000002, Stfs.Service
+
+[Stfs.DriverFiles]
+stfs.sys,,,0x00000004          ; provider image
+stfs-fsd.sys,,,0x00000004     ; FSD image (same sources, distinct loader module)
+
+[Stfs.Service]
+DisplayName    = %Stfs.ServiceDesc%
+ServiceType    = 0x00000002    ; SERVICE_FILE_SYSTEM_DRIVER
+StartType      = 0x00000001    ; SERVICE_SYSTEM_START（见文件头）
+ErrorControl   = 0x00000001
+ServiceBinary  = %12%\stfs-fsd.sys
+LoadOrderGroup = File System
+
+; ============================================================================
+; P1 新增：root-enumerated 的 MOUNTDEV provider（stfs.sys image，独立服务 stfsvol）
+; ============================================================================
+; 为什么单独一个服务：PnP 只把 ServiceType=1（kernel driver）的服务当作函数驱动来
+;   调 AddDevice；原有 FSD 服务是 ServiceType=2（FILE_SYSTEM_DRIVER），不能承担这个角色。
+;   驱动在 DriverEntry 里按 RegistryPath 末尾的服务名区分角色（stfsvol = provider 角色），
+;   所以同一个 .sys 可以同时：① 作为 FSD 被 sc create/start 加载；② 作为 PnP 函数驱动被
+;   root 枚举器绑定。两层互不干扰，原有 FSD 安装路径（DefaultInstall）一字未改。
+;
+; 安装（root 枚举需要 devcon 之类创建 devnode；pnputil 只管驱动包入库）：
+;   pnputil /add-driver windows-format\stfs.inf /install
+;   devcon install windows-format\stfs.inf root\StfsVolume
+; 验证：
+;   pnputil /enum-devices /deviceids root\StfsVolume
+;   Get-PnpDevice -InstanceId 'ROOT\STFSVOLUME\*'
+[Manufacturer]
+%ProviderName% = StfsModels, NTamd64
+
+[StfsModels.NTamd64]
+%StfsVolDesc% = StfsVol_Install, root\StfsVolume
+; ★B-FSD（task-19）：FSD 的 IoReportRootDevice 自动 Hardware ID = ROOT\<服务名> = ROOT\STFS。
+;   这里把它绑到 stfsvol（SERVICE_KERNEL_DRIVER，PnP 函数驱动必须是 ServiceType=1；FSD 是 type 2，
+;   不能让 PnP 直接绑 FSD 服务）。PnP 按此 INF 加载 stfsvol → 它的 AddDevice 建 bus。
+;   同时保留 ROOT\STFSVOL：兜底方案（provider 角色自报）就绪后无需再改 INF。
+%StfsVolDesc% = StfsVol_Install, root\stfs
+%StfsVolDesc% = StfsVol_Install, root\stfsvol
+
+[StfsVol_Install]
+CopyFiles = Stfs.DriverFiles
+
+[StfsVol_Install.Services]
+AddService = stfsvol, 0x00000002, StfsVol.Service
+
+[StfsVol.Service]
+DisplayName    = %StfsVolDesc%
+ServiceType    = 0x00000001    ; SERVICE_KERNEL_DRIVER（PnP 函数驱动必须是这个值）
+StartType      = 0x00000003    ; SERVICE_DEMAND_START（devnode 出现即加载）
+ErrorControl   = 0x00000001
+ServiceBinary  = %12%\stfs.sys
+
+[Strings]
+ProviderName     = "StFS Project"
+DiskName         = "StFS Driver Package"
+Stfs.ServiceDesc = "StFS 文件系统驱动"
+StfsVolDesc      = "StFS Volume (MOUNTDEV provider)"

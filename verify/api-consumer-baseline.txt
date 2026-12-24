@@ -1,0 +1,72 @@
+# ============================================================================
+# 公开 ABI 主表 stfs_api_v1_t 的「驱动不消费」台账（api_consumers.py 的棘轮）。
+# 口径：驱动/05/tools 的非测试 .c 里剥注释后的 api-><成员> 计数；驱动 == 0 即登记。
+# 三类（与 docs/API-CONSUMER-CLASSIFICATION-2026-12-14.md 同一份口径）：
+#   a = 该接没接：产品路径上有一个动作需要它，今天消费者为 0；理由必须以 blocked: 开头。
+#   b = 内部态：包内/库内/内核子表 ktbl/工具直调 impl 已覆盖同一动作（给 file:line）。
+#   c = 仅测试/运维诊断面：头注释明写测试/断言/取证用，不对外承诺产品行为。
+# 纪律：每行一个成员，理由自解释；a 类不许只写「以后接」，必须写清卡在哪个前提。
+# ============================================================================
+#
+# 建账（2026-12-14 22:5x）：矩阵图 §11 给出「38 个有实现成员驱动从不调」，此前没有任何
+# 台账或闸门覆盖函数表成员（wired_consumer.py 只扫 C 符号）⇒ 本表是这 38 个的第一份台账。
+# 实抓 38 行 = 77 - 21(驱动有调用) - 18(桩)；与矩阵一致。
+# 2026-12-15 同步：volume_identify 有了真实驱动消费者（0c5db89，stfs_win.c:5475/5512/5519/5524）⇒ 出表；
+#   file_lock/file_unlock/quota_get/quota_set 从桩变真实现但仍驱动 0 ⇒ b→a（该接没接：无 IRP_MJ_LOCK_CONTROL /
+#   无 FSCTL_QUERY_QUOTA）；boot_table_read 桩→适配器（驱动 0）；window_* 桩→实现（驱动 0）。
+#   现状：实抓 45 行 = 77 - 22(驱动有调用) - 10(桩)；本表 55 行 = 驱动零消费者全量。
+#
+a file_query blocked:驱动 iget 的按 id 取属性入口未接线（assembly.c:866 明写用途）；现走 file_get_attr（stfs_win.c:20435），接线需 VM 复验
+a extent_query blocked:Windows FSCTL_GET_RETRIEVAL_POINTERS 无入口（驱动无该 FSCTL）；接线需新增 FSCTL 并 VM 复验
+a discard blocked:Windows TRIM 无入口（驱动无 MANAGE_DATA_SET_ATTRIBUTES）；30 的 discard 面已有实现（tools/d0_discard_probe.c 直调 30），接表要驱动侧设计
+a fs_check blocked:脏卷自愈无产品入口（40 ledger.c:3665 实现+用例）；挂载期策略/FSCTL 未定
+b volume_query tools/adversarial_probe.c:490,491,820,1236 直调 stfs_meta_volume_query；驱动经 ktbl.volume_state 取卷状态
+b volume_flush tools/adversarial_probe.c:1246,1764 直调 stfs_meta_volume_flush；驱动同一动作走 flush_ex（stfs_win.c 2 处）
+b file_close 驱动文件句柄经 ktbl.slot_free 归还（stfs_win.c:9605 等）；tools/stfs_use.c:1632,3786 直调 impl
+b file_seek 驱动在 FCB 自持 position（stfs_win.c:20970 FilePositionInformation 纯内存）；无产品需要表成员
+b file_ioctl 契约是设备私有控制通道，仓内无私有 ioctl 码定义（预留面，零消费者）
+b dir_link Windows 无目录硬链接用户操作；40 dir.c:3820 实现+用例，表成员无对应 IRP
+b dir_set_program_folder 90 程序文件夹优化面未接产品路径（stfs_win.c 零调用）；05 仅表项 assembly.c:915
+b txn_begin 驱动无事务语义；库内事务自管（stfs_meta_txn_stage_write 26 处包内调用）
+b txn_commit 驱动不用事务；_ex 形态为有卷调用方保留（assembly.c:739）
+b txn_abort 驱动不用事务；40 内部 dir.c:1441 等 4 处直调 stfs_meta_txn_abort
+b snapshot_create 本阶段不做快照（docs/FEATURES.md:48-57；F1.0/F1.1 明列不实现）
+b snapshot_destroy 本阶段不做快照；tools/stfs_use.c:6491 直调 impl
+b snapshot_list 本阶段不做快照；tools/stfs_use.c:6443 直调 impl
+b subvol_create 子卷面未接 Windows 语义（本阶段不做，见 FEATURES.md）
+b subvol_destroy 子卷面未接 Windows 语义；40 subvol.c:183 实现+用例
+b subvol_list 子卷面未接 Windows 语义；tools/stfs_use.c:6520 直调 impl
+b defrag 05 明写只判不执行（assembly.c:1322，E3 执行面计划）；如实 NOT_SUPPORTED 不是缺口
+b compact 同 E3；只做尾部度量不搬移（assembly.c:1236）
+b reclaim 同 E3；waste 低于阈值回 OK，否则如实 -4（assembly.c:1203）
+b event_drain P-27 目录变更通知如实拒绝（矩阵 U-12 不计入要修）；40 event.c:48 实现
+b event_ack 同 event_drain；40 event.c:92 实现
+b bad_sector_report 诊断/坏道上报面；40 ledger.c:2746 实现+用例，无 Windows 动作强制要求
+b device_health 30 smart_poll 已由 ktbl.smart_poll 覆盖；40 的包装是诊断面
+b progress_query 长操作进度；今天无长操作执行面（defrag/compact 只判），接它要先有 E3
+b subject_query 责任主体是 StFS 内部概念（50 layer.c:309,454 交叉调用）；Windows 无对应 API
+b subject_gen_map 同 subject_query；40 subject.c:913 内部实现
+b subject_invalidate aux 区未启用 ⇒ assembly.c:712 如实回 NOT_SUPPORTED（有意降级）
+b subject_freeze 内部主体迁移面，无 Windows 操作；40 subject.c 实现
+b subject_handover 同 subject_freeze；05 适配器 assembly.c:453
+b txn_commit_ex 事务族；驱动不用事务（见 txn_commit 行）
+b txn_abort_ex 事务族；40 txn.c:600 实现
+b dir_close 驱动目录槽经 ktbl.slot_free 归还；tools/stfs_use.c:2484 直调 impl
+b window_begin 已实现（dc1c51a，05 ea_window_begin → 50 stfs_journal_window_begin）；驱动 0 消费者：窗口面是 50 的日志语义，驱动侧无对应动作
+b window_commit 已实现（dc1c51a，assembly.c:2287 → layer.c:268）；驱动 0 消费者（同 window_begin）
+b window_status 已实现（dc1c51a，assembly.c:2325 → layer.c:368）；驱动 0 消费者（同 window_begin）
+b boot_table_read 已接（8ed3574，05 ea_boot_table_read:2377 → 40 stfs_meta_boot_probe:ledger.c:1393）；驱动 0：挂载期由 40 内部探测覆盖，表成员只被 05 的测试消费
+b boot_handover 桩(-4)：同上（B0 侧能力，库侧无上下文）
+b boot_stage 桩(-4)：同上（矩阵 §12.0 归 40 数据结构 / B0 落点）
+b batch_open 桩(-4)：批量打开面未实现（矩阵 §11.1）
+b stream_enum 桩(-4)：流语义未实现；FileStreamInformation 已如实「没有流」（矩阵 P-21）
+b stream_remove 桩(-4)：同上；桩如实回 -4，无产品消费者
+a quota_get blocked:已实现（8b70909，40/quota.c:177，05 assembly.c:2636 直接别名、派发表 3050 WIRED）但驱动无 FSCTL_QUERY_QUOTA 分支（windows-driver 0 命中）⇒ 产品路径消费者 0，接线要驱动侧补 FSCTL + VM 复验
+a quota_set blocked:同上（quota.c:218，assembly.c:2637、派发表 3051）；驱动无 FSCTL_SET_QUOTA_INFORMATION ⇒ 产品路径消费者 0
+b send_begin 桩(-4)：send/recv 流面未实现（矩阵 §11.1）
+b send_read 桩(-4)：同上；桩如实回 -4，无产品消费者
+b send_end 桩(-4)：同上；桩如实回 -4，无产品消费者
+b recv_stream 桩(-4)：同上；桩如实回 -4，无产品消费者
+a file_lock blocked:已实现（c4f279a，40/lock.c:184，05 assembly.c:2654 直接别名、派发表 3013 WIRED）但驱动无 IRP_MJ_LOCK_CONTROL 分支（windows-driver 0 命中）⇒ LockFile/LockFileEx 拿不到实现，接线要驱动侧设计 + VM 复验
+a file_unlock blocked:已实现（c4f279a，40/lock.c:248，05 assembly.c:2655 直接别名、派发表 3014 WIRED）但驱动无 IRP_MJ_LOCK_CONTROL 分支（windows-driver 0 命中）⇒ 产品路径消费者 0
+b place_hint 已实现（2026-12-16，task-152）：接受并登记放置偏好（文件档取首段首簇、卷/目录档如实 -4）；驱动不调它 ⇒ 消费者仍为 0
