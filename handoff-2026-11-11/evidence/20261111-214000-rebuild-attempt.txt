@@ -1,0 +1,31 @@
+=== 21:00-21:40 重铺尝试记录（零宿主管理员路径） ===
+
+已证明可行：
+  1. base + 全新 overlay 起机到桌面（Administrator，测试模式）
+  2. QMP send-key 打字 → Win+R → cmd → 一行命令 → 拉 /setup → StfsAgent 安装成功
+     （输出实证：『成功: 已成功创建计划任务 StfsAgent』SETUP_DONE）
+  3. /next 通道恢复，whoami = win-c9nvlmdp983\administrator
+  => 这条『重铺 + 打字装 agent』完全不需要宿主管理员
+
+驱动安装的两个卡点：
+  A. stfs.cat 无效：certutil -verify => 0x8009310b (ASN:267 CRYPT_E_ASN1_BADTAG)
+     => SetupAPI 弹『无法验证发布者』对话框（安全桌面，QMP 输入进不去：相对点击/绝对点击/Alt+I 均无效）
+     => devcon install 永远挂住
+  B. 按 lead 建议只装 FSD（不需要 devnode）：
+     sc create stfs type= filesys start= demand + sc start stfs => RUNNING，StFSDiag 61 个键
+     但 Mount* 键全部 absent（MountTry/MountOkN/MountLive/...），即使跑 5 轮 Get-Volume/Get-Partition 触发枚举
+     => 全新系统上，裸分区（有 StFS VBR、39.6GB）没有收到 MOUNT_VOLUME 广播
+     => 与老 overlay 不同（那里 MountedDevices 已有 STFSVOL1->D:，说明曾经挂过）
+
+环境退化：
+  反复 system_reset / 杀掉 VM 之后，UEFI NVRAM（F:/Workspace/.tools/gui-vars.fd）被破坏：
+    · 用它启动：640x480『Guest has not initialized the display (yet)』，6 分钟不动
+    · 换成干净 NVRAM（edk2-i386-vars.fd）：能进 UEFI Shell，但没有启动项，需手敲 bootmgfw.efi
+      且进入 shell 后 QMP 打字只生效一次，之后不再响应
+    · 换成 master 备份（M:/qemu/bak/nano11-vars.fd.MASTER-20261110）：同样 640x480 不启动
+  已保存坏 NVRAM：F:/Workspace/.tools/gui-vars.fd.corrupt-2136
+
+当前状态：无可用测试环境。
+  · 老 overlay（gui-overlay.qcow2）仍是 IGNITE，开机即崩
+  · 新 overlay（gui-fresh.qcow2）内容干净，但缺可启动的 NVRAM
+  · 宿主无管理员 ⇒ 离线改盘（fix-overlay-elevated.ps1）仍待人工执行
