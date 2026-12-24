@@ -1,0 +1,52 @@
+CMD:
+$o=@()
+$k="HKLM:\SYSTEM\CurrentControlSet\Control\StFSDiag"
+function G($n){ $v=(Get-ItemProperty -Path $k -Name $n -ErrorAction SilentlyContinue).$n; if($null -eq $v){-999}else{$v} }
+$o += ("=== TARGET IDENTITY KEYS " + (Get-Date -Format o) + " ===")
+foreach($n in @('CapacitySectorsLo','TgtType','TgtNameLen','MountVolTgtStack','MountNotStfs','MountIsStfs','MountVbrRc','MountOem4','Mounted','MountCalls','MountTry','MountFail','MountFailRc','MountVolRc','MountPtSeen','ArriveProvRc','ArriveXtra','MountPubStage','MountPtLinkLen','CreSt','CreDa','UmCreSt','UmCreOk')){
+  $o += ("  " + $n + " = " + (G $n))
+}
+$o += "=== VOLUME IDENTITY (live) ==="
+$o += (& cmd.exe /c "dir D:\ 2>&1" | Select-Object -First 6 | Out-String)
+$o += (& cmd.exe /c "fsutil fsinfo volumeinfo D: 2>&1" | Out-String)
+$o += (& cmd.exe /c "fsutil fsinfo ntfsinfo D: 2>&1" | Out-String)
+$o -join [Environment]::NewLine
+
+---OUT---
+=== TARGET IDENTITY KEYS 2026-11-11T07:38:04.5721003+08:00 ===
+  CapacitySectorsLo = 32768
+  TgtType = 7
+  TgtNameLen = 0
+  MountVolTgtStack = 9
+  MountNotStfs = 1
+  MountIsStfs = 1
+  MountVbrRc = -999
+  MountOem4 = 0
+  Mounted = 0
+  MountCalls = 1
+  MountTry = 12
+  MountFail = 1
+  MountFailRc = 3221225807
+  MountVolRc = 3221225807
+  MountPtSeen = 0
+  ArriveProvRc = 0
+  ArriveXtra = 1
+  MountPubStage = 4
+  MountPtLinkLen = 48
+  CreSt = 0
+  CreDa = 1048960
+  UmCreSt = 0
+  UmCreOk = 181
+=== VOLUME IDENTITY (live) ===
+ 驱动器 D 中的卷是 StFS-VOL
+ 卷的序列号是 D300-AB44
+
+ D:\ 的目录
+
+1601/01/01  08:00    <DIR>          .
+
+错误:  拒绝访问。
+
+错误:  参数错误。
+此操作需要本地 NTFS 卷。
+
