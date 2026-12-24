@@ -1,0 +1,40 @@
+# 「非常设判据」登记表（orphan_criteria 读；**登记 ≠ 豁免**）
+#
+# 用途：表达"这一族判据**不该**接进 Windows 门禁"，而不是让它挂在孤儿清单里没人看。
+# 纪律（双向核，见 verify/orphan_criteria.py 的 classify()）：
+#   ① 每行必须带 `类别=` 与 `理由=`（只写路径 ⇒ 红）；
+#   ② 登记了却**已经有人跑** ⇒ 判"过期"，要删行（防这张表烂成许可清单）；
+#   ③ 登记了**不存在**的文件 ⇒ 红。
+#   ④ **接门禁 ⇒ 同批删掉这里的行**（2026-12-14 立）：`gen_driver_dep_table --check` 接进 gate_all
+#      的当天，这张表里它的登记行立刻变成"过期" ⇒ orphan_criteria 红。判据之间是耦合的：
+#      改门禁面必须同批清登记表，否则"修一扇门"会弄红另一扇。
+# 五类合法值：`需参数的批次工具` / `仅他平台` / `一次性迁移脚本` / `按需报表生成器` / `需装置的验证工具`。
+#   `按需报表生成器` = 人清账时手动跑、产出是给人看/给 owner 划账的报表，不进门禁。
+#   `需装置的验证工具`（2026-12-01 新增）= 必须有一台 VM / 真盘 / VMware 才能跑，Windows 门禁里跑不了；
+#     它不是“判据没人管”，是“判据的装置不在门禁里”。登记时理由必须写清**缺哪台装置**。
+#
+# 格式：<仓根相对路径>   # 类别=<...> | 理由=<...>
+
+verify/check_batch_files.py   # 类别=需参数的批次工具 | 理由=必须带 --pkg/--files 才有意义（裸跑 argparse rc=2）；它是"某批次交付物是否齐"的核对器，没有常设入口。Lead 2026-11-12 裁定登记。
+verify/gen_surface_debt.py    # 类别=按需报表生成器 | 理由=生成「按包的欠账分布」报表（SURFACE-DEBT-BY-PACKAGE.md），粒度是"每包欠几笔"，与 gen_surface_owners 的"逐符号台账"不同、不能互相取代（2026-11-12 核过）；人清账时手动跑，不进门禁。
+verify/linux_core_selftest.py # 类别=仅他平台 | 理由=Linux-only（python3 + 原生 gcc/g++ 编 20/30/40/50/70 的共享核心），Windows 门禁跑不了；触发条件=Linux CI 或 T20 之后的交叉验证，不在 gate_all 里跑。Lead 2026-11-12 裁定登记。
+cement/test/minimal_fs.c # 类别=他项目自测 | 理由=cement 是独立项目（人类交付物，基本完成、只待 README），它自带 cement/demo 构建与自己的测试入口；本仓门禁不跑它，也不该为了让它"不是孤儿"把它塞进我们的 SPEC.tests —— 那会让本仓门禁去承担别人的测试。Lead 2026-11-13 裁定登记。
+verify/pe_text_sha.py # 类别=需装置的验证工具 | 理由=对某个已构建的 .sys 取证（full + .text 段身份，判“装的是哪一版 / 逻辑是否相同”），必须带文件路径参数；没有常设入口。它是 2026-12-01 那批“文件名≠内容”事故后建的工具。Lead 2026-12-01 裁定登记。
+verify/tools/patch_guard.py # 类别=需装置的验证工具 | 理由=四子命令工具（check / print-region / verify-read / selftest），裸跑无意义；它是**补丁落地前**的闸门，不是常设判据——按 Lead 指示**不硬塞 gate_all**（那会让每次门禁都多跑一遍不该跑的东西）。Lead 2026-12-01 裁定登记。
+verify/vmware_clone.py # 类别=需装置的验证工具 | 理由=需 VMware Workstation（vmrun）+ 一台已关机的源 VM 才能跑；Windows 门禁机上有 VMware 但不是每台 CI 都有，且会改宿主 VM 配置。Lead 2026-12-01 裁定登记。
+verify/vmware_link.py # 类别=需装置的验证工具 | 理由=需一台运行中的 VMware 客机 + 客机口令（走 vmrun 文件通道）；判据落在取回的文件内容上。缺装置时它自己会报前置不满足。Lead 2026-12-01 裁定登记。
+verify/vnc_idle.py # 类别=需装置的验证工具 | 理由=需一台运行中的客机 + VNC 端口，用于判“控制台是否有人在打字”（循环自动化识别）。没有 VM 就没有意义。Lead 2026-12-01 裁定登记。
+verify/check_lane_ready.py # 类别=需参数的批次工具 | 理由=必须带 --tree（+可选 --scope 写作用域）才有意义：它判的是「某条泳道合进主线前的四条前置」，裸跑 argparse rc=2。gate_all 不知道本次要合的是哪条泳道，塞一个固定的 --tree 会判错对象（在开发中的树上「工作区干净/相对基线有提交」恒红）。Lead 2026-12-09 裁定登记。
+verify/vmware_convert_base.py # 类别=需装置的验证工具 | 理由=需 VMware Workstation + 一台已关机的源 VM 才能跑（转换底座盘）；Windows 门禁机不保证有这些装置，缺装置时它自己报前置不满足。Lead 2026-12-09 裁定登记。
+# ---- 2026-12-14（gate-payoff）：orphan_criteria 复跑点出的两条真孤儿，逐条判过性质后登记 ----
+# 两条都**不是**"没人管"，是"产出是给人看的报表、不是会红的判据"；裸跑 rc=0（实测 2026-12-14）。
+# 不接进 gate_all 的理由各自写在行内：它们没有判词，只有读数 —— 接进去只会多跑一遍、多一份日志。
+verify/opcode_unify_counts.py # 类别=按需报表生成器 | 理由=操作码/函数表**反证读数**报表（A~G 段：契约 74 定义 vs 装配 74 登记、驱动承载 18/76、错误码 52 契约 vs 生产 .c 出现的 2 个未定义码）。它**只出读数、不出判词**（R4 反证项要人看：A2/C2/C4 任一非零才推翻文档前提）⇒ 没有"绿/红"可接。2026-12-14 实测 rc=0 登记（gate-payoff）。
+verify/tool_usability_sweep.py # 类别=按需报表生成器 | 理由=工具面可用性普查：跑**已编好的** tools/build/stfs_use.exe 的 7 条 CLI 用例（逐条比 rc 与期望），产物是给工具 owner 的 PASS/FAIL 表 + sweep.log。前置是 zig 构建产物 —— 进每次门禁会先红在"工具没编"上，而那是 check_tool_freshness 的职责面（同一条事实只该有一条判据）。2026-12-14 实测 7/7 PASS、SWEEP: OK，rc=0 登记（gate-payoff）。
+verify/matrix_metrics.py # 类别=按需报表生成器 | 理由=只读复算 docs/FUNCTION-MATRIX-2026-12-14.md 的七个指标（members/impl/stub/null/driver_consumed/diag_keys/undocumented），供人收工时把机器行贴进提交信息/矩阵文首；--explain/--explain-key/--json 是按需查询入口，脚本头自述「不进快档门禁」，产出是读数不是判词。
+
+# ---- 2026-12-16（gate 清账）：orphan_criteria 复跑后剩下的 4 条逐条判性质后登记 ----
+tools/test_selfheal_repair.py # 类别=需参数的批次工具 | 理由=stfs_image repair 的 CLI 判据（16 项：健康/主副总账坏/置位清位/负对照），前置要 tools/build/stfs_image.exe 存在（内容指纹未变秒过）；裸跑在构建阶段红（AccessDenied 到 tools 下 zig-cache）⇒ 不进门禁，属按需验证工具（task-212）。
+verify/batch197_byte_identical.py # 类别=需参数的批次工具 | 理由=task-197 判据③：同一操作「包批」vs「不包批」两份镜像逐字节对比；要传镜像路径才有意义，裸跑会去改 40-元数据引擎/dir.c（PermissionError）⇒ 不进门禁。
+verify/check_task12_probe.py # 类别=需参数的批次工具 | 理由=task-12 探针的判据装置：--contract 判探针源（静态）/ --report 判客机日志 / --selftest 自测；裸跑 argparse rc=2。--selftest 实测 PASS（2026-12-16），--contract 实测 PASS。
+windows-driver/test/test_vol_access.c # 类别=需参数的批次工具 | 理由=访问状态转换表的离线用例（纯 host 编译，不占开机路径），要 gcc 直编，不是 runner 脚本 ⇒ 不进门禁。

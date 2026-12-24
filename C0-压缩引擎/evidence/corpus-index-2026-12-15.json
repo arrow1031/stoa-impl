@@ -1,0 +1,97 @@
+{
+  "date": "2026-12-15",
+  "git_ref": "527e0b4e4cdeec5af998d63bdd501385b7b58066",
+  "workspace": "F:\\Workspace\\nxfs-impl-wt-rename",
+  "selection": {
+    "src_exts": [
+      ".bat",
+      ".c",
+      ".cmd",
+      ".h",
+      ".inc",
+      ".js",
+      ".json",
+      ".ps1",
+      ".py",
+      ".s",
+      ".sh",
+      ".ts"
+    ],
+    "docs_exts": [
+      ".md",
+      ".txt"
+    ],
+    "excluded_prefixes": [
+      "C0-压缩引擎/"
+    ],
+    "excluded_dirty": [
+      "40-元数据引擎/meta.h",
+      "40-元数据引擎/meta_internal.h",
+      "40-元数据引擎/stfs_meta_layout.h",
+      "verify/gate_all.py",
+      "verify/selftest_driver_diag.py",
+      "verify/selftest_driver_rdqueue.py",
+      "windows-driver/stfs_win.c"
+    ],
+    "repo_file_count": 828,
+    "repo_digest_sha256": "73ecb75f170871c0e9bc6c6526fb8060162516b9ce4254a86c87f27638c0d922"
+  },
+  "categories": {
+    "src": {
+      "files": 513,
+      "bytes": 12750515
+    },
+    "docs": {
+      "files": 315,
+      "bytes": 7199424
+    },
+    "bin": {
+      "files": 4,
+      "bytes": 13222440
+    },
+    "media": {
+      "files": 2,
+      "bytes": 2636082
+    }
+  },
+  "system_files": [
+    {
+      "category": "bin",
+      "path": "C:\\Windows\\System32\\notepad.exe",
+      "size": 360448,
+      "sha256": "2d0b3948c1edc5c6a1d1f3e3658613252cfbbfa1b98b46cb7cc8e5bf2efb158f"
+    },
+    {
+      "category": "bin",
+      "path": "C:\\Windows\\System32\\kernel32.dll",
+      "size": 862008,
+      "sha256": "6fa302f4cb70a130778615afbb52578c94bd196a70f0410256190a1e737d07ea"
+    },
+    {
+      "category": "bin",
+      "path": "C:\\Windows\\System32\\shell32.dll",
+      "size": 8306096,
+      "sha256": "603275365baba689e9773942f6933bb2e7df010f03c98bb7a678c8a8d9a62053"
+    },
+    {
+      "category": "bin",
+      "path": "C:\\Windows\\System32\\drivers\\ntfs.sys",
+      "size": 3693888,
+      "sha256": "2feefab9dc16a1132b0cd90797826afba31e2fec5d6b6288de6cc5ec3aef927a"
+    },
+    {
+      "category": "media",
+      "path": "C:\\Windows\\Web\\Wallpaper\\Windows\\img0.jpg",
+      "size": 1602752,
+      "sha256": "a37491a5e479e191cfe547b484426037455ce8aacff7ab15f91925330c24864f"
+    },
+    {
+      "category": "media",
+      "path": "C:\\Windows\\Web\\Screen\\img100.jpg",
+      "size": 1033330,
+      "sha256": "61643221d2f14be9e180e507d98abea29eebfb7472797342ec3e25073b7e4cad"
+    }
+  ],
+  "total_files": 834,
+  "total_bytes": 35808461
+}

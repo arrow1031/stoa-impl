@@ -1,0 +1,92 @@
+# task-201 压缩调度 + 移交协议 —— 原始读数（2026-12-16）
+# 环境：Windows 宿主机；python=D:\DSH\dsh-home\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe
+# 构建：$env:STFS_C0_BUILD_DIR='F:\Workspace\_c0_build_ch201'；$env:ZIG_GLOBAL_CACHE_DIR='F:\Workspace\_arena\zigcache'
+
+## [1] C0 测试 + 变异自证（build.py test，节选：段头/判定行/变异行）
+=== [1/8] freestanding kernel object check ===
+=== [2/8] plain test ===
+SUMMARY checks=953 failed=0
+PLAIN OK: rc=0, SUMMARY checks=953 failed=0
+=== [3/8] LZ4 mutation self-proof (each mutant MUST be RED) ===
+MUTATION OK mut_corrupt: rc=1 -> FAIL test_roundtrip_shapes: kind=0 size=1: roundtrip bytes differ
+MUTATION OK mut_literal_only: rc=1 -> FAIL test_ratio_live: compressible 64 KiB did not shrink below 1/4 (clen=65794)
+MUTATION OK mut_accept_bad_offset: rc=1 -> FAIL test_reject_malformed: offset=0: rc=0 expected=-2
+MUTATION OK mut_skip_end_rules: rc=1 -> FAIL test_reject_malformed: last literals <5: rc=0 expected=-2
+=== [4/8] v4 chunk index tests + mutation self-proof ===
+SUMMARY checks=119 failed=0
+INDEX PLAIN OK: SUMMARY checks=119 failed=0
+INDEX MUTATION OK mut_whole_chunk: rc=1 -> FAIL test_index_read_amp: aligned 4 KiB read must touch <=2 clusters
+INDEX MUTATION OK mut_skip_crc: rc=1 -> FAIL test_index_reject_corrupt: bad crc accepted
+=== [5/8] v4 解压读路径（chunk_read）测试 + 变异自证 ===
+SUMMARY checks=2788 failed=0
+CR PLAIN OK: SUMMARY checks=2788 failed=0
+CR MUTATION OK mut_skip_decompress: rc=1 -> FAIL test_cr_roundtrip: short read 312 != 49152
+CR MUTATION OK mut_k_one: rc=1 -> FAIL test_cr_roundtrip: full read failed (4294967294)
+CR MUTATION OK mut_missing_as_raw: rc=1 -> FAIL test_cr_reject_corrupt: open null table: rc=0 want=-2
+=== [6/8] v4 压缩写侧（chunk_write）测试 + 变异自证 ===
+SUMMARY checks=593 failed=0
+CW PLAIN OK: SUMMARY checks=593 failed=0
+CW MUTATION OK mut_skip_verify: rc=1 -> FAIL test_cw_roundtrip: verify must cover every page (got 0 want 12)
+CW MUTATION OK mut_write_incompressible: rc=1 -> FAIL test_cw_incompressible_skip: random data must be reported as SKIP (got 0 want 1)
+CW MUTATION OK mut_no_padding: rc=1 -> FAIL test_cw_padding_invariant: padding branch must be exercised by some sample (got 0 want 1)
+=== [7/8] 空闲作业调度（chunk_sched）测试 + 变异自证 ===
+chunk_sched object OK (freestanding, no undefined external symbols): chunk_sched.o
+SUMMARY checks=62 failed=0
+CSG PLAIN OK: SUMMARY checks=62 failed=0
+CSG MUTATION OK mut_csg_ignore_media: rc=1 -> FAIL test_csg_media_gate: non-rotational media must be skipped (got 0 want 2)
+CSG MUTATION OK mut_csg_ignore_idle: rc=1 -> FAIL test_csg_idle_gate: first sample is busy (idle window not elapsed) (got 0 want 4)
+=== [8/8] 移交协议（chunk_handoff）测试 + 变异自证 ===
+chunk_handoff object OK (freestanding; only sibling symbols unresolved): chunk_handoff.o
+  crash-loop: clean_ops=16 clean_used_clusters=2 data=1 table=1 saved=882%o
+SUMMARY checks=170 failed=0
+CH PLAIN OK: SUMMARY checks=170 failed=0
+CH MUTATION OK mut_ch_skip_approval: rc=1 -> FAIL test_ch_requires_approval: approved=0 must be refused (NOT_APPROVED) (got 1 want 0)
+CH MUTATION OK mut_ch_skip_rollback: rc=1 -> FAIL test_ch_rollback_before_commit: cluster bitmap back to source-only after rollback (got 19 want 17)
+ALL TESTS PASS
+
+## [2] 移交探针：tools/ch_probe handoff C0-压缩引擎/chunk_write.c
+HANDOFF-PROBE file=C0-压缩引擎\chunk_write.c size=20600 orig_clusters=6 src_crc32c=2ba264ac src_fnv1a=416a3925
+APPROVAL job=2010000000000001 approver=513 approved_at_ms=13441862148722 approved=1 record_crc32c=fcca6c64
+HANDOFF rc=0(OK) phase=4 saved_permille=333 verify_pages=6 approval_ok=1 readback_ok=1
+HANDOFF clusters before=6 after=4 new_data=3 new_table=1 freed_source=6 freed_staged=0
+HANDOFF source_range_used_after=0 map_version=3 journal_phase=4 content_match=1
+HASH readback_crc32c=2ba264ac source_crc32c=2ba264ac readback_fnv1a=416a3925 source_fnv1a=416a3925 equal=1
+REPLAY rc=0 idempotent=1 journal_writes_delta=0 used_clusters_same=1 readback_ok=1
+REFUSED rc=-2(NOT_APPROVED) store_ops=0 state_unchanged=1 map_version=0 used=6
+CRASH-PRE rc=-8(INTERRUPTED) used=10 map_version=0 journal_phase=1
+ROLLBACK rc=0 recovered=1 rolled_back=1 freed_staged=4 phase=5 used=6 map_version=0 journal_phase=5 content_match=1
+RERUN-AFTER-ROLLBACK rc=0 readback_ok=1 state_hash=397b353c clean_hash=397b353c consistent=1 used=4 map_version=3
+CRASH-POST rc=-8(INTERRUPTED) used=10 map_version=3 journal_phase=2
+RECOVER-POST rc=0 recovered=1 freed_source=6 phase=4 used=4 map_version=3 journal_phase=4 content_match=1 state_hash=397b353c clean_hash=397b353c consistent=1
+REPLAY-AFTER-RECOVER rc=0 idempotent=1 readback_ok=1
+PROBE-CLEAN clean_ops=16 clean_used=4
+
+## [3] 调度探针：tools/ch_probe sched-bench --rounds 5
+SCHED-BENCH fg=cpu-loop fg_target=2048MiB chunk=65536B rounds=5 budget=16pages interval=100ms idle=2000ms pin=core0 priority=HIGH (fg_cpu_ms has 15.6ms tick granularity: informational only)
+  round=1 arm=off       MBps=6069.0 cpu_MBps=5957.8 fg_cpu_ms=343.8 wall_ms=337.5 worker_ms=0.00 comp_calls=0
+  round=1 arm=on-idle   MBps=6106.3 cpu_MBps=6553.6 fg_cpu_ms=312.5 wall_ms=335.4 worker_ms=0.00 comp_calls=0
+  round=1 arm=on-budget MBps=5733.7 cpu_MBps=5698.8 fg_cpu_ms=359.4 wall_ms=357.2 worker_ms=1.06 comp_calls=2
+  round=1 arm=on-ssd    MBps=5911.5 cpu_MBps=5957.8 fg_cpu_ms=343.8 wall_ms=346.4 worker_ms=0.00 comp_calls=0
+  round=2 arm=off       MBps=6003.8 cpu_MBps=6241.5 fg_cpu_ms=328.1 wall_ms=341.1 worker_ms=0.00 comp_calls=0
+  round=2 arm=on-idle   MBps=5814.5 cpu_MBps=6553.6 fg_cpu_ms=312.5 wall_ms=352.2 worker_ms=0.00 comp_calls=0
+  round=2 arm=on-budget MBps=5887.8 cpu_MBps=6898.5 fg_cpu_ms=296.9 wall_ms=347.8 worker_ms=0.99 comp_calls=2
+  round=2 arm=on-ssd    MBps=6135.5 cpu_MBps=6553.6 fg_cpu_ms=312.5 wall_ms=333.8 worker_ms=0.00 comp_calls=0
+  round=3 arm=off       MBps=5986.4 cpu_MBps=5957.8 fg_cpu_ms=343.8 wall_ms=342.1 worker_ms=0.00 comp_calls=0
+  round=3 arm=on-idle   MBps=5959.3 cpu_MBps=6241.5 fg_cpu_ms=328.1 wall_ms=343.7 worker_ms=0.00 comp_calls=0
+  round=3 arm=on-budget MBps=5906.4 cpu_MBps=6553.6 fg_cpu_ms=312.5 wall_ms=346.7 worker_ms=0.98 comp_calls=2
+  round=3 arm=on-ssd    MBps=5851.7 cpu_MBps=6241.5 fg_cpu_ms=328.1 wall_ms=350.0 worker_ms=0.00 comp_calls=0
+  round=4 arm=off       MBps=5900.9 cpu_MBps=6898.5 fg_cpu_ms=296.9 wall_ms=347.1 worker_ms=0.00 comp_calls=0
+  round=4 arm=on-idle   MBps=5861.2 cpu_MBps=6553.6 fg_cpu_ms=312.5 wall_ms=349.4 worker_ms=0.00 comp_calls=0
+  round=4 arm=on-budget MBps=6060.8 cpu_MBps=6553.6 fg_cpu_ms=312.5 wall_ms=337.9 worker_ms=0.53 comp_calls=1
+  round=4 arm=on-ssd    MBps=6296.5 cpu_MBps=6241.5 fg_cpu_ms=328.1 wall_ms=325.3 worker_ms=0.00 comp_calls=0
+  round=5 arm=off       MBps=6088.4 cpu_MBps=6553.6 fg_cpu_ms=312.5 wall_ms=336.4 worker_ms=0.00 comp_calls=0
+  round=5 arm=on-idle   MBps=6322.4 cpu_MBps=6553.6 fg_cpu_ms=312.5 wall_ms=323.9 worker_ms=0.00 comp_calls=0
+  round=5 arm=on-budget MBps=5976.8 cpu_MBps=6898.5 fg_cpu_ms=296.9 wall_ms=342.7 worker_ms=1.08 comp_calls=2
+  round=5 arm=on-ssd    MBps=6354.3 cpu_MBps=7281.8 fg_cpu_ms=281.2 wall_ms=322.3 worker_ms=0.00 comp_calls=0
+SCHED arm=off       median_MBps=6003.8 median_cpu_MBps=6241.5 worker_duty_pct=0.000 total_ticks=8 permitted=0 pages=0 comp_calls=0 comp_ms=0.00 skipped{disabled=8,nonrot=0,nowork=0,busy=0,budget=0,interval=0}
+SCHED arm=on-idle   median_MBps=5959.3 median_cpu_MBps=6553.6 worker_duty_pct=0.000 total_ticks=9 permitted=0 pages=0 comp_calls=0 comp_ms=0.00 skipped{disabled=0,nonrot=0,nowork=0,busy=9,budget=0,interval=0}
+SCHED arm=on-budget median_MBps=5906.4 median_cpu_MBps=6553.6 worker_duty_pct=0.267 total_ticks=9 permitted=9 pages=144 comp_calls=9 comp_ms=4.63 skipped{disabled=0,nonrot=0,nowork=0,busy=0,budget=0,interval=0}
+SCHED arm=on-ssd    median_MBps=6135.5 median_cpu_MBps=6241.5 worker_duty_pct=0.000 total_ticks=9 permitted=0 pages=0 comp_calls=0 comp_ms=0.00 skipped{disabled=0,nonrot=9,nowork=0,busy=0,budget=0,interval=0}
+DROP arm=on-idle   baseline_median=6003.8 MBps_median=5959.3 median_paired_wall_drop=0.45% worker_duty_pct=0.000 duty_bound_5pct=YES wall_within_5pct=YES
+DROP arm=on-budget baseline_median=6003.8 MBps_median=5906.4 median_paired_wall_drop=1.83% worker_duty_pct=0.267 duty_bound_5pct=YES wall_within_5pct=YES
+GATE arm=on-ssd    skipped_nonrot=9 permitted=0 pages_granted=0 comp_calls=0 (SSD gate: no work regardless of load)

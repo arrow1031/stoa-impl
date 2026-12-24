@@ -1,0 +1,16 @@
+[package]
+name = "ntfs-io"
+version = "0.1.0"
+edition = "2021"
+description = "Path-level read/write inside a VHDX NTFS volume: no mount, no nbd, no drive letter"
+
+[dependencies]
+# crates.io 包名 rust-img-vhdx；库名 img_vhdx（VHDX 的 BAT 映射 + 块分配）
+rust-img-vhdx = "0.6.1"
+# crates.io 包名 rust-fs-ntfs；库名 fs_ntfs（NTFS 读写：$MFT/$I30/$DATA/$Bitmap）
+rust-fs-ntfs = "0.10.2"
+# 两者共用的 BlockDevice 抽象；OwnedRwSlice 用来把 NTFS 分区从整盘里切出来
+rust-fs-core = "0.3"
+
+[profile.release]
+strip = true

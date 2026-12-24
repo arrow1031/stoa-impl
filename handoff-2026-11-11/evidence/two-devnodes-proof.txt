@@ -1,0 +1,46 @@
+=== STFS AGENT 17:17:20 ===
+ok  stfs.sys  339344
+ok  stfs-fsd.sys  339344
+ok  stfs.inf  4756
+ok  stfs.cat  2783
+ok  nxfs-test.cer  792
+ok  devcon.exe  116216
+--- pnputil add-driver ---
+Microsoft PnP 工具
+
+正在添加驱动程序包:  stfs.inf
+已成功添加驱动程序包。(系统中已存在)
+发布名称:         oem0.inf
+设备上的驱动程序包是最新的: ROOT\SYSTEM\0001
+
+驱动程序包总数:  1
+已添加驱动程序包数:  0
+
+pnputil rc=259
+--- devcon install root\StfsVolume ---
+Device node created. Install is complete when drivers are installed...
+Updating drivers for root\StfsVolume from C:\stfsdrv\stfs.inf.
+Drivers installed successfully.
+
+devcon rc=0
+--- services ---
+
+Name     Status
+----     ------
+stfsvol Running
+
+
+
+--- devnodes ---
+
+Status            Problem FriendlyName                    InstanceId      
+------            ------- ------------                    ----------      
+OK           CM_PROB_NONE 即插即用软件设备枚举器                     ROOT\SYSTEM\0000
+OK           CM_PROB_NONE StFS Volume (MOUNTDEV provider) ROOT\SYSTEM\0001
+Error  CM_PROB_FAILED_ADD StFS Volume (MOUNTDEV provider) ROOT\SYSTEM\0002
+
+
+
+--- ProvBuildId ---
+no Parameters key
+=== DONE ===

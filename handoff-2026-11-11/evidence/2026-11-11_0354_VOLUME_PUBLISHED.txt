@@ -1,0 +1,211 @@
+=== FINAL COLLECT 19:54:22 ===
+
+Name     Status StartType
+----     ------ ---------
+stfs    Running    System
+stfsvol Running    Manual
+
+
+
+--- 鍒嗗尯 ---
+
+--- StFSDiag ---
+  BuildTagDeep = 539365640
+  CapacitySectorsLo = 262144
+  ClusterCountLo = 23878
+  ClusterSize = 4096
+  CntCreate = 64
+  CreDa = 128
+  CreNewRc = 4294967256
+  CreSt = 3221225658
+  CreStep = 2
+  DeepBuildTag = 539365640
+  DeepDeferred = 1323
+  DeepIrqlDrop = 0
+  DeepNoInit = 0
+  DeepOverflow = 0
+  DevCreateSeq = 4
+  DevExtBytes = 25008
+  DevSeq = 4
+  DiagOwnerProv = 1
+  DriverLoaded = 1
+  Fn = 10
+  FnSeq = 128
+  FreeStage = 5
+  FsCtlCount = 12
+  FsCtlMinor = 0
+  FsdBuild = 367
+  FsMinorMask = 1
+  FsRegistered = 1
+  IoCallSt = 259
+  IoDone = 0
+  IoOffLo = 33816576
+  IoReads = 7
+  IoSent = 15
+  IoWaitRc = 0
+  IoWrites = 0
+  LastFsctl = 589992
+  LedgerParseRc = 4294967295
+  MetaOpenRc = 0
+  MountCalls = 1
+  MountDevNameQ = 1
+  MountDrainTmo = 1
+  Mounted = 1
+  MountFail = 0
+  MountFailN = 3
+  MountFailRc = 3221225807
+  MountPublished = 1
+  MountPublishRc = 0
+  MountTry = 4
+  MountVolIrp = 1
+  MountVolRc = 0
+  MountVolRealDevNull = 0
+  MountVolTgtNull = 0
+  MountVolTgtStack = 9
+  MountVolVpbNull = 0
+  OpenCap = 1024
+  OpenRemain = 0
+  OpenTabBytes = 73728
+  ProvAdd = 1
+  ProvAddEntry = 1
+  ProvAddName = 1
+  ProvAddPath = 1
+  ProvAddWin = 1
+  ProvAlive = 1
+  ProvBootSec = 847626840
+  ProvBusRel = 0
+  ProvChildVolOn = 0
+  ProvDynStep = 3
+  ProvEnableRc = 0
+  ProvEnableRun = 1
+  ProvEnableStop = 0
+  ProviderEnableRc = 0
+  ProvIdQ = 1
+  ProvIfRc = 3221225659
+  ProvIoctlIn = 5636144
+  ProvIoctlNo = 5636144
+  ProvMgrProbeOn = 0
+  ProvNameQ = 1
+  ProvPdoHasVpb = 1
+  ProvPdoTgtSame = 0
+  ProvPdoType = 7
+  ProvRealIfRc = 0
+  ProvSetRc = 0
+  ProvStaticSkip = 1
+  QiSrc = 2
+  QR0 = 262184
+  QR1 = 2228280
+  QR2 = 262184
+  QR3 = 590360
+  QR4 = 2228280
+  QR5 = 262184
+  QR6 = 590360
+  QR7 = 2228280
+  QSt = 0
+  QvCap = 116
+  QvCls = 5
+  QvLblFull = 16
+  QvLblPut = 16
+  QvSrc = 2
+  RdCnt = 1
+  RdLba = 66048
+  RdN = 11
+  RdRc = 0
+  RdSd = 1
+  RdTmo = 100
+  RdTo = 0
+  RenBase = 0
+  RenEnter = 0
+  RenFirst4 = 0
+  RenLen = 0
+  RenNameLen = 0
+  RenPrefixStrip = 0
+  RenReplace = 0
+  RenRootDir = 0
+  RenSeen = 0
+  RwMounted = 0
+  RwOptinRc = 3221225524
+  RwOptinSeen = 0
+  SectorSize = 512
+  SetInfoCls = 0
+  StepOk = 8
+  StepTry = 7
+  TgtFlags = 16
+  TgtNameA = 0
+  TgtNameB = 0
+  TgtNameLen = 0
+  TgtStack = 9
+  TgtType = 7
+  UmClOk = 22
+  UmCreOk = 71
+  UmCreSt = 3221225658
+  UmCuOk = 22
+  UmDirOk = 0
+  UmFsOk = 0
+  UmQiOk = 9
+  UmQiSt = 0
+  UmQvOk = 6
+  UmQvSt = 0
+  UmRdOk = 0
+  UmSiOk = 0
+  UmWrOk = 0
+  VolBusRel = 0
+  VpbInDev = 0
+  VpbInFlags = 0
+  VpbInReal = 1
+  VpbInRef = 0
+  VpbPtrHi = 4294938636
+  VpbPtrLo = 3854824912
+  VpbRealHi = 4294938636
+  VpbRealLo = 3857564400
+  VpbRealMe = 1
+  VpbTag = 1
+  VpbTgtEqReal = 0
+  VpbTgtHi = 4294938636
+  VpbTgtLo = 3855016000
+  VpbTgtMe = 0
+  VR0 = 65660
+  VR1 = 327796
+  VR2 = 65660
+  VR3 = 327796
+  VR4 = 65660
+  VR5 = 327796
+  VSt = 0
+  WorkerFail = 0
+  WorkerLowStack = 0
+  WorkerRuns = 327
+--- mountvol ---
+创建、删除或列出卷装入点。
+
+MOUNTVOL [drive:]path VolumeName
+MOUNTVOL [drive:]path /D
+MOUNTVOL [drive:]path /L
+MOUNTVOL [drive:]path /P
+MOUNTVOL /R
+MOUNTVOL /N
+MOUNTVOL /E
+MOUNTVOL drive: /S
+
+    path        指定装入点将驻留的现有 NTFS 目录。
+    VolumeName  指定装入点的目标的卷名称。
+    /D          从指定的目录中删除卷装入点。
+    /L          列出指定目录的已装入的卷名称。
+    /P          从指定目录删除卷装入点，卸下此卷并使此卷无法装入。你可以创建
+                一个卷来再次使此卷可以装入。
+    /R          删除不在系统中的、卷的装入点目录和注册表设置。
+    /N          禁用新卷的自动装入。
+    /E          再次启用新卷的自动装入。
+    /S          将 EFI 系统分区装载到提供的驱动器。
+
+当前装入点的 VolumeName 可能值为:
+
+    \\?\Volume{735d44fb-4987-481c-bfed-35d7d407b86b}\
+        C:\
+
+    \\?\Volume{52cb3927-4e6e-4f52-a010-4ca30375fc9c}\
+        *** 无装入点 ***
+
+    \\?\Volume{5aa48ed9-0000-0000-0000-100000000000}\
+拒绝访问。
+
+=== DONE ===
