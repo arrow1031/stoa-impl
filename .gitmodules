@@ -1,0 +1,3 @@
+[submodule "fs-api-design"]
+	path = fs-api-design
+	url = https://github.com/arrow1031/stoa-api-design.git

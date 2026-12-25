@@ -1,0 +1,18 @@
+# 命名陷阱 / 归还路径 baseline（verify/check_release_paths.py 的复核清单）
+#
+# 行格式：  A <路径>:<函数名>   # <结论：它到底是什么>
+#           B <路径>:<函数名>   # <结论：交还什么、走哪条留痕通道>
+#
+# 闸门口径：新增未复核项 => 红；本文件里消失的项 => 也红（防止腐烂成「许可清单」）。
+# 为什么 B 也要 baseline：40 那两次泄漏正是 B 的形态——名字看不出释放、体内真调了归还面。
+
+# --- A：名字像释放，但体内没有任何归还面调用 ---
+A 80-翻译层与热缓存/cache.c:tl_cache_drop         # RAM 缓存条目就地丢弃/驱逐；不碰盘上簇，无 B10 义务
+A 80-翻译层与热缓存/cache.c:tl_cache_free         # 找空闲槽（free = 空，不是释放）；无簇
+A 80-翻译层与热缓存/invalidate.c:tl_gen_free      # 世代映射找空槽；无簇
+A 90-程序文件夹优化/layout.c:prog_cluster_free    # 谓词：该簇是否空闲；谓词不是动作
+A 90-程序文件夹优化/test/test_layout.c:fill_free  # 测试夹具：填「空闲簇」位图；不是释放
+
+# --- B：体内有归还面调用（不管名字）=> 必须过 B10 留痕 + 完整段 ---
+B 90-程序文件夹优化/layout.c:stfs_prog_kernel_placement_stable  # 只读委派：只把稳定区间交给 70 的 stfs_defrag_block，90 不自己还任何簇
+B 90-程序文件夹优化/test/test_layout.c:t_ac90_12_kernel_stable   # 同上（AC-90.12 用例里验证委派参数）

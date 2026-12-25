@@ -1,0 +1,5 @@
+# R2 SMART 周期采集 —— 运行期证据身份（2026-11-14）
+module_sha256=b348c84b7f8451b78ee1bc1d0a31a1bc1cc7e1f5b92e32ec9b0acf9750eb64ed
+kernel=6.8.0-149-generic
+commit=f8de130
+steps=make -C /usr/src/linux-headers-6.8.0-149-generic M=<src>/linux-driver modules; 打包最小 initramfs(busybox-static+stfs.ko); qemu-system-x86_64 -kernel vmlinuz-6.8.0-149-generic -initrd initramfs-stfs.cpio.gz -append "console=ttyS0 panic=-1 quiet" -drive file=stfs.img,format=raw,if=virtio -serial file:serial.log; 客机 insmod stfs_linux.ko; mount -t stfs /dev/vda1 /mnt; sleep 260; dmesg
