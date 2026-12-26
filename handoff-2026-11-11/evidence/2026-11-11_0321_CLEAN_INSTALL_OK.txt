@@ -1,0 +1,55 @@
+=== CAT-FIX INSTALL 19:19:28 ===
+cat bytes = 2206
+--- pnputil add-driver /install ---
+Microsoft PnP 工具
+
+正在添加驱动程序包:  stfs.inf
+已成功添加驱动程序程序包。
+发布名称:         oem0.inf
+
+驱动程序包总数:  1
+已添加驱动程序包数:  1
+
+pnputil rc=0
+--- devcon update ---
+Device node created. Install is complete when drivers are installed...
+Updating drivers for root\StfsVolume from C:\stfsdrv\stfs.inf.
+Drivers installed successfully.
+
+devcon rc=0
+
+Name     Status
+----     ------
+stfsvol Running
+
+
+
+
+Status      Problem FriendlyName                    InstanceId      
+------      ------- ------------                    ----------      
+OK     CM_PROB_NONE 即插即用软件设备枚举器                     ROOT\SYSTEM\0000
+OK     CM_PROB_NONE StFS Volume (MOUNTDEV provider) ROOT\SYSTEM\0001
+
+
+
+  DeepBuildTag = 539365640
+  DeepDeferred = 2
+  DeepIrqlDrop = 0
+  DeepNoInit = 0
+  DeepOverflow = 0
+  DiagOwnerProv = 1
+  ProvAdd = 1
+  ProvAddEntry = 1
+  ProvAddName = 1
+  ProvAddPath = 1
+  ProvAddWin = 1
+  ProvAlive = 1
+  ProvBootSec = 847624778
+  ProvBusRel = 0
+  ProvIfRc = 3221225659
+  ProvStaticSkip = 1
+  VolBusRel = 0
+  WorkerFail = 0
+  WorkerLowStack = 0
+  WorkerRuns = 50
+=== DONE ===

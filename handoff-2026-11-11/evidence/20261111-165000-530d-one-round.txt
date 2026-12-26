@@ -1,0 +1,30 @@
+=== 530d one-round probe: baseline -> offline -> online+5s -> online+10s ===
+time = 2026-11-11T16:4x   single boot
+fsd  = DF179AAAE75D2541C1D9808E72803C18904F4E65D7BB77EA3990814A240A3A51 (530d)
+
+phase    | EXTERNAL (criteria)                                | DIAG (interpretation only)
+---------+-----------------------------------------------------+------------------------------------------------------------------------------------------------
+base     | D_openable=True  dir=StFS-VOL  md_entries=2         | PubRunN=1 PubSeq=847673432 PubRc=4 DosResolveRc=0xC00000BA DosLetter=68(ASCII 'D') MountLiveKeep=1 MountLive=1 MountOkN=1 MountLastRc=0 MountTry=4 CapSec=83000000 Oem4=1398031955 LinkLen=48
+offline  | D_openable=False dir=path-not-found md_entries=2    | PubRunN=1 PubSeq=847673432 PubRc=4 DosResolveRc=0xC00000BA DosLetter=68 MountLiveKeep=2 MountLive=0 MountOkN=1 MountLastRc=0xC000014F MountTry=10 CapSec=32768 Oem4=0 LinkLen=48
+online5s | D_openable=False dir=path-not-found md_entries=2    | PubRunN=1 ... (identical to offline except MountTry=13 CapSec=83000000 Oem4=1398031955)
+online10s| D_openable=False dir=path-not-found md_entries=2    | identical to online5s (PubRunN=1 MountTry=13 MountLive=0)
+
+DELTAS across the whole round:
+  PubRunN  : 1 -> 1 -> 1 -> 1     (delta 0   => per lead's table: worker never re-ran)
+  PubSeq   : 847673432 (frozen)
+  PubRc    : 4 (frozen; not 0xFFFFFFFF)
+  MountLive: 1 -> 0 -> 0 -> 0     (offline clears it correctly; online does not restore)
+  MountLiveKeep: 1 -> 2 (incremented once at offline => identity guard fired when clearing)
+  MountOkN : 1 -> 1 (no new successful mount this round; unlike the 530c round where it rose 1/cycle)
+  MountTry : 4 -> 10 -> 13 -> 13  (attempts continue after online)
+  CapSec   : 83000000 -> 32768 -> 83000000 -> 83000000  (at online the driver reads the REAL partition again)
+  Oem4     : 1398031955 -> 0 -> 1398031955 -> 1398031955
+
+READING (per the lead's table, not my interpretation):
+  PubRunN did not increase      => publish worker did NOT run again (queued-but-blocked or never queued).
+  MountLive 1->0 at offline     => clear path works and the identity guard fired (MountLiveKeep 1->2).
+  DosResolveRc = 0xC00000BA in EVERY phase, including the healthy baseline,
+     => the DOS link resolves to our FSD and our root-decide rejects with FILE_IS_A_DIRECTORY
+        in the healthy case too; therefore this code alone does NOT separate healthy from broken.
+  MountOkN did not move while CapSec/Oem4 show the real partition being read again at online
+     => the re-mount attempt reaches VBR identification but no successful mount is recorded this round.
