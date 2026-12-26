@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-2.0
+config STFS_LINUX
+	tristate "StFS filesystem (Linux thin layer)"
+	depends on BLOCK
+	help
+	  StFS 的 Linux 薄层：只做 VFS 转译 + 拆除配对，文件系统逻辑全部在库内。
+	  状态：骨架，未编译验证。参见 handoff-2026-11-11/blocks/drv-linux.md。

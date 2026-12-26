@@ -1,0 +1,55 @@
+# 旁路白名单（task-113 · 旁路退场）—— 判据见 verify/bypass_shapes.py 头部
+# 格式：S<号>|<仓内相对路径>|<条数>|<归属>|理由
+# 归属只此五种：库 / 互译 / 设计 / 装置 / 待定。互译条目要求该文件里有 `os-nav:` 注释。
+# 条数必须与实测逐字相等：多了=漏登记，少了=台账陈旧，两种都红。改代码就要改这里。
+# 计数口径：只数**可执行的代码行**（注释与 #define 里的魔数不算，见脚本 _strip_comments）。
+# 台账（每条为什么是这个归属、清点编号、改前改后基数）见 docs/BYPASS-LEDGER-2026-12-16.md。
+
+# ---- S1 设备/卷直通 --------------------------------------------------------
+S1|D0-卷与分区管理/build.py|3|装置|D3 检测器的合成负对照：故意写一段含设备路径的 TU 证明禁区检测器会红，产品代码零改动
+S1|tools/d0_mkfs.c|4|装置|真盘格式化工具的唯一入口：九条护栏 + DESTRUCTIVE_OK 显式授权，真盘 runbook 的生产消费者（清点 A1-A5/C8）
+S1|tools/harness/disk-region.ps1|2|装置|宿主侧预置分区器具：只对镜像/vmdk 的指定 LBA 区间搬运，不碰真盘
+S1|tools/stfs_physdisk.c|7|装置|真盘访问面的唯一安全面（清点 C8）：带九条护栏与拒绝分类；驱动和工具都不自己开 PhysicalDriveN
+S1|windows-driver/stfs_win.c|13|互译|MountMgr 的卷符号名与设备句柄：把本卷 unique id 翻成持久名、读回挂载点表，只读或幂等
+
+# ---- S2 注册表直读 --------------------------------------------------------
+S2|windows-driver/stfs_win.c|58|互译|诊断键面：注册表只承载观测值，不参与任何判定，键名与值都不进盘上结构；默认关（2026-12-20 task-249 复核 +2：task-227 Parameters\CompressJob 与 task-232/239 Parameters\UsedBitmapSnap 两个请求位读点各 1 次 ZwQueryValueKey，都在挂载期 Parameters 段、只读开关）
+S2|windows-driver/test/check_mount_no_reg.py|6|装置|检测器本身：它 grep 注册表 API 来证明「挂载路径不碰注册表」，文本不是旁路（2026-12-16 task-192/206 加了读点计数后由 2 → 6）
+
+# ---- S3 盘上裸魔数（壳/工具侧） --------------------------------------------
+S3|tools/test_selfheal_1a.py|2|装置|自愈用例断言盘上魔数与布局值：同上，断言侧抄契约常量不算第二实现点
+
+# ---- S4 几何换算（壳/工具侧） ----------------------------------------------
+S4|linux-driver/stfs_linux_inode.c|2|互译|VFS 的 i_blocks 以 512 B 为单位：把库给的字节数翻成 Linux 单位，盘上换算全在库
+S4|tools/b4_view_recycle_e2e.py|1|装置|e2e 按镜像尺寸/扇区换算定位受测区间：工具直接按字节操作镜像
+S4|tools/crash_inject.py|2|装置|掉电注入器按扇区切镜像：它的输入本来就是字节，不做盘上结构运算
+S4|tools/guestfs.py|1|装置|读客机镜像的分区表条目：按扇区寻址是宿主工具的本职口径
+S4|tools/harness/disk-region.ps1|3|装置|宿主侧区间搬运：Seek(lba*512) 是文件偏移，不是盘上事实
+S4|tools/harness/img-sys-sha.py|5|装置|镜像/分区哈希取样按扇区寻址：宿主工具本职口径
+S4|tools/ntfs.py|2|装置|读 NTFS 分区起点按扇区寻址：读的是别人的格式，不是我们的盘上结构
+S4|tools/pack_cost_probe.py|1|装置|成本探针按 128 MiB/512 B 定样本尺度：与盘上布局无关
+S4|tools/selftest_realdisk.py|1|装置|真盘自测按扇区定位受测区间：工具本职
+S4|tools/test_volume_identity.py|1|装置|卷身份用例按扇区读回身份块：工具的字节口径
+S4|tools/trusted_fs.py|1|装置|样例盘里 NTFS 起点的固定偏移：读的是既有第三方格式，不是我们的卷
+S4|tools/use_e2e.py|3|装置|e2e 断言镜像尺寸 = 扇区数×512：镜像文件的字节口径
+
+# ---- S5 跨包伸手（包内头） --------------------------------------------------
+S5|D0-卷与分区管理/build.py|1|装置|D3 检测器的合成负对照文本：故意写一段包内头 include，证明禁区检测器会红
+S5|linux-driver/stfs_linux_platform.h|1|待定|D1 债务落点：Linux 壳引 05 的包内头做渗透桥，收口要吃契约（G11/G12 同族），现在删了编不过
+# 2026-12-20（task-249）：task-234 把 chunk 六头改名 *_internal.h（公开面收窄）后，原来“包内头但名字不算 S5”的引用方成了 S5 形状 ⇒ 按规矩登记（都是 40 内部协议面/读数装置，不是第二实现点）
+S5|05-API装配层/assembly.c|1|待定|内核子表 ㉒ csg 的三个适配器要 40 的 chunk_sched_internal.h 类型（task-238）；正确落点是 40 出公开契约（不把 cgs 结构再抄到 ABI 头），待收口
+S5|C0-压缩引擎/measure.c|1|装置|C0 原型证据面的度量程序：六个源已并入 40，本程序按 40 包内头编（lz4_block_internal.h）只跑读数、不进产品
+S5|C0-压缩引擎/measure_index.c|2|装置|C0 原型证据面的索引度量程序：引 chunk_index_internal.h / lz4_block_internal.h 两个 40 包内头做读数，不进产品
+S5|tools/ch_probe.c|2|装置|诊断探针（非产品路径）：调度/移交/批准子命令按 40 的 chunk_sched_internal.h / chunk_handoff_internal.h 协议做读数，不链进驱动或库
+S5|tools/cw_probe.c|2|装置|诊断探针（非产品路径）：写侧显式发起探针按 40 的 chunk_write_internal.h / lz4_block_internal.h 做读数，不进产品
+
+# ---- S6 环境变量开关 -------------------------------------------------------
+S6|tools/adversarial_probe.c|6|装置|对抗探针的构造/追踪旋钮（ADV_*）：只改探针自己造什么、打多少，产品库零改动（清点 A8）
+S6|tools/api_write_probe.c|3|装置|写探针的内存/批化/初始化旋钮（PW_*）：只影响探针自身装配，全仓零设置点
+S6|tools/d0_mkfs.c|3|装置|格式化的介质模拟/超时/破坏性授权（D0_SIM_*、STFS_DESTRUCTIVE_OK）：造故障与显式授权，默认关
+S6|tools/d0_mkfs_gpt_proof.c|1|装置|坏备份 GPT 的模拟旋钮：负对照造故障用
+S6|tools/stfs_use.c|22|待定|工具侧库行为旋钮（STFS_*）：批量/校验/读模式对拍用；本步已删 3 个零设置点的，余 3 个待定，台账 §4 逐条列名
+
+# ---- S7 驱动编译变体 -------------------------------------------------------
+S7|windows-driver/stfs_win.c|34|装置|编进 .sys 的负对照/测试键（17 个变体）：每条默认关，用来证明闸门有牙；无构建入口的登记为待定（2026-12-16 各流新增 1 个环境开关/键）
+S1|tools/read_fring.py|1|装置|用户态读失败环（FSCTL 0x92294）：开卷设备只发 DeviceIoControl 拉环，不带物理盘号、不写盘（task-205）

@@ -1,0 +1,25 @@
+=== WIN32 ERROR PROBE: failure state vs recovered state (C1 loaded) ===
+note: the provided winerr-probe.ps1 uses [IO.File]::Open("C:\") as its control, which ALWAYS
+      returns 0x80070005 (a directory cannot be opened as a file), so by its own rule that run does
+      not count. The table below is from a corrected probe (Directory::Exists + GetFiles + FileCreate
+      on both D: and C:), where the C: controls are all OK.
+
+metric           | FAILURE state            | RECOVERED state (after reboot)
+-----------------+--------------------------+--------------------------------
+D_DirExists      | False                    | True
+D_GetFiles       | 0x80070003               | OK
+D_FileCreate     | 0x80070003               | OK
+C_DirExists      | True  (control)          | True  (control)
+C_GetFiles       | OK    (control)          | OK    (control)
+C_FileCreate     | OK    (control)          | OK    (control)
+FsdBootSec       | 847678238                | 847679065
+MountLive        | 0                        | 1
+MountOkN         | 1                        | 1
+DevNameBusy      | 1                        | 1
+
+READING per the lead's table:
+  failure state  : 0x80070003 ERROR_PATH_NOT_FOUND => the name does not resolve => \??\D: dangling.
+  recovered state: OK.
+
+EXTRA: DevNameBusy = 1 in BOTH states, including a clean boot where the mount succeeds.
+       So the same-name conflict path is exercised even on first boot.
