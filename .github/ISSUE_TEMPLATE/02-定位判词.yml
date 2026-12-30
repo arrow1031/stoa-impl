@@ -1,0 +1,43 @@
+name: 定位判词（测试线）
+description: 把一个现象定位到具体块/粒；交给 lead 派单
+title: "[判词] "
+labels: ["状态:已定位"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **禁止**：「疑似 / 可能 / 大概」。定位不到就写「还未定位，下一步查 X」。
+  - type: input
+    id: owner
+    attributes:
+      label: 归属（块/粒 + 文件:行）
+      placeholder: "40-元数据引擎/file.c:6370-6401"
+    validations:
+      required: true
+  - type: input
+    id: criterion
+    attributes:
+      label: 触发的判据（哪条自检/哪步门禁）
+      placeholder: "verify/xxx.py --self-test 第 n 条"
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 证据行原文
+      description: 从日志里原样贴，不要转述
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: minimal
+    attributes:
+      label: 最小复现（定位后重跑一次能稳定复现的命令）
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: ruled_out
+    attributes:
+      label: 已排除的嫌疑（做过什么、为什么排除）
+      description: 这一栏很值钱：避免下一个接手的人重复排。

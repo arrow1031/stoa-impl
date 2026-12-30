@@ -1,0 +1,46 @@
+=== RW ROUND2 20:27:39 ===
+--- RwMount 鐜扮姸锛堥噸鍚悗搴斿凡瀛樺湪锛?--
+  stfs RwMount = 1
+  stfsvol RwMount = 1
+--- StFSDiag 璇诲啓 ---
+  IoWrites = 116
+  Mounted = 1
+  RwA1 = 1
+  RwA2 = 1
+  RwA3 = 1
+  RwA4 = 1
+  RwA5 = 1
+  RwA6 = 1
+  RwMounted = 1
+  RwOptinRc = 0
+  RwOptinSeen = 1
+--- 鍐欐祴璇?D:\hello.txt ---
+write OK
+--- 鍥炶 ---
+content = hello-stfs-from-guest
+--- dir D:\ ---
+ 驱动器 D 中的卷是 StFS-VOL
+ 卷的序列号是 3992-E4C8
+
+ D:\ 的目录
+
+1601/01/01  08:00    <DIR>          .
+1601/01/01  08:00    <DIR>          ..
+2026/11/10  20:23                 0 新建 文本文档.txt
+2026/11/10  20:27                23 hello.txt
+               2 个文件             23 字节
+               2 个目录     97,546,240 可用字节
+
+--- StFSDiag 鍐欏悗 ---
+  IoWrites = 116
+  RwA1 = 1
+  RwA2 = 1
+  RwA3 = 1
+  RwA4 = 1
+  RwA5 = 1
+  RwA6 = 1
+  RwMounted = 1
+  RwOptinRc = 0
+  RwOptinSeen = 1
+  WrWantU = 23
+=== DONE ===

@@ -1,0 +1,71 @@
+name: verify
+
+# 实现侧验收：把"各包 AC-* 全通过"变成机器约束——任何一次提交都要能编译、
+# 跑过验收测试，并守住无分配 / 无断言 / 双编译等纪律。
+#
+# 凭据：stfs.h 来自**私有**仓 stoa-api-design。CI 用一把**只读 deploy key**
+# （secret: NXFS_API_DEPLOY_KEY）经 SSH 单独克隆它——权限最小，且不需要 PAT。
+# 子模块机制仍保留给本地开发（.gitmodules 用 HTTPS，本地凭据照旧）。
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  implement:
+    name: 实现包构建与验收（zig + Python）
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_KEY: ${{ secrets.NXFS_API_DEPLOY_KEY }}
+    steps:
+      - name: 前置检查：需要只读 deploy key
+        if: env.DEPLOY_KEY == ''
+        run: |
+          echo "::error::缺少 secret NXFS_API_DEPLOY_KEY —— stfs.h 在私有仓 stoa-api-design 里，CI 需要只读 deploy key 才能取到。"
+          echo "生成与安装：在 meta 仓根目录执行 python gh/ghctl.py ci-deploy-key --from-repo arrow1031/stoa-api-design --to-repo arrow1031/stoa-impl --secret-name NXFS_API_DEPLOY_KEY"
+          exit 1
+
+      - uses: actions/checkout@v4
+
+      - name: 安装 zig（提供 C/C++ 编译器）
+        uses: goto-bus-stop/setup-zig@v2
+        with:
+          version: 0.13.0
+
+      - name: 安装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 取 ABI 头（只读 deploy key，SSH）
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          # 主机密钥从 GitHub 官方接口取（避免硬编码与首次连接 TOFU）
+          curl -sS --max-time 30 https://api.github.com/meta \
+            | python3 -c "import json,sys;[print('github.com', k) for k in json.load(sys.stdin)['ssh_keys']]" \
+            >> ~/.ssh/known_hosts
+          GIT_SSH_COMMAND="ssh -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
+            git clone --depth 1 git@github.com:arrow1031/stoa-api-design.git fs-api-design
+          test -f fs-api-design/stfs.h
+          grep -m1 'STFS_API_VERSION' fs-api-design/stfs.h
+          rm -f ~/.ssh/id_ed25519
+
+      - name: 全部实现包构建与验收
+        run: python verify/run_all.py
+
+      # ---- 机制 roster（T18）：工具面端到端 + 闸门**自身判据**的有牙自检 ----
+      # 为什么只放这两条：CI runner 无真盘、无 QEMU、且非 Windows ⇒
+      #   selftest_physdisk.ps1（PowerShell）、carrier_matrix.py / B0 的 qemu_ovmf.py（QEMU+ISO）
+      #   在 CI 上**不可跑**；按机制纪律「显式跳过 + 写明原因」记在 verify/GATE-ROSTER.md 的台账里
+      #   （不静默跳过，也不假装它们在 CI 里跑过）。
+      #   B6 的 verify/driver_e2e.py（需 QEMU + OVMF + 测试签名证书 + Windows 基座镜像）同理
+      #   **CI 不跑**；本地闸门用 --skip-drv 跳过时须在报告里写明原因（缺底座 = 脚本自身 rc=2 = 红）。
+      - name: 闸门判据自检（锚点判据有牙；零磁盘）
+        run: python tools/use_e2e.py --selftest-checks
+
+      - name: 工具面端到端（stfs_use 子命令面；含 --kill-n 档）
+        run: python tools/use_e2e.py

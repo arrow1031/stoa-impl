@@ -1,0 +1,30 @@
+=== OFFLINE/ONLINE RECOVERY PROBE (5 cycles, in-session, no reboot) ===
+time = 2026-11-11T15:59:49 .. 16:02:29
+fsd  = CBAB4A024A588578A7F66CD9053D1D04CA5A1E5B4C21738F1842C47071B7E2A5 (530b)
+
+cycle | phase   | MountTry | MountCalls | MountPubStage | MountPtLinkLen | MountFail | disk1Offline | D_openable | md_entries
+  0   | base    |   12     |     1      |      4        |      48        |    1      |    False     |   True     |    2
+  1   | offline |   14     |     1      |      4        |      48        |    1      |    True      |   False    |    2
+  1   | online  |   14     |     1      |      4        |      48        |    1      |    False     |   False    |    2
+  2   | offline |   15     |     1      |      4        |      48        |    0      |    True      |   False    |    2
+  2   | online  |   15     |     1      |      4        |      48        |    0      |    False     |   False    |    2
+  3   | offline |   16     |     1      |      4        |      48        |    0      |    True      |   False    |    2
+  3   | online  |   16     |     1      |      4        |      48        |    0      |    False     |   False    |    2
+  4   | offline |   17     |     1      |      4        |      48        |    0      |    True      |   False    |    2
+  4   | online  |   17     |     1      |      4        |      48        |    0      |    False     |   False    |    2
+  5   | offline |   18     |     1      |      4        |      48        |    0      |    True      |   False    |    2
+  5   | online  |   18     |     1      |      4        |      48        |    0      |    False     |   False    |    2
+
+PnP samples (all phases): StFS Volume (MOUNTDEV provider) Status=OK CfgErr=CM_PROB_NONE
+                          Volume class devices: Status=OK (one shows Unknown while disk offline in c1)
+
+INTERPRETATION:
+ H1 CONFIRMED  MountCalls stays 1 across all 10 samples; MountTry increments exactly +1 per cycle at the OFFLINE transition.
+               => after online no new MOUNT_VOLUME analysis is performed; the volume is never re-mounted.
+ H2 RULED OUT  MountFail stays 0 after cycle 1 and MountPubStage never drops below 4; no half-dead state visible.
+ H3 RULED OUT  PnP device stays Status=OK / CM_PROB_NONE even while the disk is offline.
+ EXTERNAL      md_entries constant 2 (no leak); D: stays unopenable after every online until a reboot.
+
+FIX DIRECTION (for unit-drv01, not implemented):
+ on PnP arrival (disk back online) the driver must actively re-trigger a volume analysis/mount,
+ or request re-enumeration (IoInvalidateDeviceRelations) so MountMgr broadcasts MOUNT_VOLUME again.

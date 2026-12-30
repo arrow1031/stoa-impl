@@ -1,0 +1,26 @@
+=== IDFRONT ACCEPTANCE (sha 58453952..., early identity gate) ===
+
+FIRST BOOT (FsdBootSec = 847680164, new image confirmed)
+  fsd_sha = 5845395227A682A8DF8A5B7E06725ABD89F7A94836C1BF56F82F29E653D0A560  size=377744
+  DevNameBusy      = 1        <-- predicted 0 (75%); still 1
+  MountIdEarlySkip = absent   <-- the early gate did NOT skip  (good)
+  MountIdLate      = 1        <-- the late gate WAS reached (real volume went through)
+  MountIdLateRej   = absent   <-- late gate never rejected
+  MountTry=4  MountOkN=1  MountLive=1  MountNotStfs=1  CapSec=83000000  Oem4=1398031955
+  first boot usable: dir D:\ -> StFS-VOL ; write 262144 B sha match = True ; MountLive=1  => criterion 2 PASS
+
+OFFLINE -> ONLINE
+  offline      : D_openable=False  MountLive=1 (NOT cleared!)  MountTry=14  DevNameBusy=1
+  online + 8 s : D_openable=False  open=False  MountLive=1  MountTry=14  MountTryd=+2  MountOkNd=0
+                 DevNameBusy=1 EarlySkip=absent MountIdLate=1 MountLastRc=0
+                 CapSec=83000000 Oem4=0 DosResolveRc=0xC00000BA
+
+READING per the lead's pre-registered table:
+  DevNameBusy = 1 AND MountIdEarlySkip does not appear
+  => 'the early gate is in effect but the conflict comes from somewhere else (likely teardown lag
+      from the previous session)'.  This is exactly the third row of the table.
+
+NEW OBSERVATION (not in the table): after Set-Disk offline, MountLive stayed 1.
+  In every previous build offline cleared MountLive to 0. Here it did not, while D: became unopenable.
+  => the driver still believes the volume is mounted after the disk was taken away (teardown lag),
+     which is consistent with DevNameBusy=1 (the previous device name is still registered).

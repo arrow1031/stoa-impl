@@ -1,0 +1,45 @@
+=== RECOVERY DISTRIBUTION: two attempts, both VOID by rule 3 ===
+
+run d2  FsdBootSec=847674981  start 17:24:41
+  trial=1 recovery_s=NOT_IN_180s  MountOkNd=0  MountTryd=0  MountTryd_off=0  PubQd=0 PubWd=0 PubRd=0  offline_closed=True
+run d3  FsdBootSec=847675812  start 17:36:23
+  trial=1 recovery_s=NOT_IN_180s  OkNd=0  Tryd=0  Tryd_off=0  Qd=0 Wd=0 Rd=0  offline_closed=True
+
+Both trials are VOID per the lead's discipline 3: MountTry did not move during the offline step either,
+so no mount attempt happened at all in these rounds - the readings cannot be interpreted.
+
+NOTE (a real, repeated observation):
+  On a freshly booted HEALTHY volume (MountLive=1, D: usable), Set-Disk offline produced **zero** mount
+  attempts (MountTry flat).  In earlier sessions the same action produced +4..+6 attempts.
+  => whether an offline triggers attempts is itself non-deterministic across boots.
+
+Both runs stopped by protocol (no recovery within 180 s, trial void).
+Volume is again unopenable after each attempt; a reboot restores it (verified twice).
+
+================================================================================
+CONCLUSION (read this first; the two runs above are VOID, not failures)
+================================================================================
+
+Recovery distribution could NOT be measured, because the trigger chain itself is unstable.
+Until that chain is stable, the verdict for F.DRV.03 is 'UNRELIABLE / NOT CONVERGED' -
+it is NOT a distribution and it is NOT 'never recovers'.  Do not read the two VOID runs
+below as evidence that recovery does not happen: in those rounds no mount attempt was even
+made (MountTry delta = 0), so there was nothing to recover FROM.
+
+Three facts that ARE established (each with its own evidence file):
+  1. Recovery sometimes happens.  Measured once: ~1-2 minutes after online,
+     MountOkN +1, MountLive ->1, D: listable, 4096 B write with matching read-back sha.
+     (20261111-171200-530e-pipeline-and-delayed-recovery.txt)
+  2. Recovery is not guaranteed.  Several cycles stayed unrecovered for 140-180 s
+     while the volume was healthy before the cycle.
+  3. Even the trigger is unstable.  On a freshly booted, healthy volume, taking the disk
+     offline produced ZERO mount attempts (MountTry unchanged) in both distribution runs,
+     while earlier sessions produced +4..+6 attempts for the same action.
+
+So the next question is not 'how often does it recover' but 'who is supposed to issue
+MOUNT_VOLUME after the disk comes back, and why does that sometimes not happen at all'.
+
+Environment note for whoever continues: at the time of writing the disk is online,
+build 530e is loaded, and D: was left unopenable on purpose (no reboot) so that the
+state can be inspected; a reboot restores usability (verified twice).
+

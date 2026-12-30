@@ -1,0 +1,20 @@
+=== T4 (F.DRV.03) RERUN with corrected per-cycle criteria ===
+time = 2026-11-11T15:40:35 .. 15:52:20
+fsd  = CBAB4A024A588578A7F66CD9053D1D04CA5A1E5B4C21738F1842C47071B7E2A5 (530b)
+criterion per cycle: offline => D:\ NOT openable ; online => D:\ openable AND write/read sha match AND MountPtLinkLen>0
+RESULT: pass=0  incomplete=20   (20/20 cycles failed the online half)
+detail: off_offline=True off_openable=False off_link=48 | on_offline=False on_openable=False on_link=48
+        => offline half behaves as expected; ONLINE half never restores user-mode access in-session
+leak:  md_entries before=2 after=2 ; STFSVOL1 -> \DosDevices\D: (single letter) => NO LEAK
+counter: no 'successful mount count' key exists in StFSDiag (all Mount* keys enumerated, candidates empty)
+
+=== REVERSE SELF-CHECK: Arrive=0 (after reboot) ===
+Arrive=0 -> ArriveOff=1  ArriveRc=0xC0000010 (3221225488)  ArriveProvTry=1
+EXTERNAL FACTS WITH ARRIVAL DISABLED:
+  dir D:\  -> "驱动器 D 中的卷是 StFS-VOL" / "卷的序列号是 D300-AB44"
+  D:\ lists stfs-fdrv02.bin 262144 B + stfs-second.txt 46 B (written in the F.DRV.02 round)
+  D_openable = True ; write 4096 B -> readback sha match = True
+  MountPtLinkLen=48 ; MountPubStage=4 ; Mounted=0 (last-writer, ignored)
+  STFSVOL1_mappings = \DosDevices\D:
+VERDICT: ARRIVAL is NOT the critical path for F.DRV.01. Volume stays usable with arrival disabled.
+Restored: Arrive=1 ; MountPtLinkLen=48 ; D_openable=True

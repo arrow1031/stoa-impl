@@ -1,0 +1,29 @@
+=== DUP GATE ACCEPTANCE (sha 692359F1...) ===
+note: FsdBootSec = 847679428, i.e. DIFFERENT from the previous round (847679065) => new image loaded
+
+binary check on guest: stfs-fsd.sys contains the literals MountDupN / MountDupStale / DevNameBusy / MountOkN / MountLive
+  => the delivered build really has the DUP code (not a mixed-up file).
+
+FIRST BOOT
+  DevNameBusy   = 1        (judge 1 expected 0 -> FAIL, exactly as unit-drv01 predicted)
+  MountDupN     = ABSENT   (never written)
+  MountDupStale = ABSENT   (never written)
+  MountTry=8  MountOkN=1  MountLive=1  CapSec=83000000  Oem4=1398031955  MountNotStfs=1  D_openable=True
+
+OFFLINE -> ONLINE ROUND
+  offline      : D_openable=False MountLive=0 MountTry=14 DevNameBusy=1
+  online + 8 s : D_openable=False open_returned=False MountLive=0 MountTry=14 MountTryd=+2 MountOkNd=0
+                 DevNameBusy=1 MountDupN=absent MountDupStale=absent MountLastRc=0xC000014F
+                 DosResolveRc=0xC00000BA CapSec=32768 Oem4=0
+
+READING (per the pre-registered table):
+  MountDupN = 0 (absent) AND MountDupStale = 0 (absent)
+  => the duplicate-mount condition NEVER occurred in this round
+  => per the table: DevNameBusy=1 comes entirely from the 16 MB partition's spurious attempts
+  => next step agreed in advance: make identity precede device creation (VBR gate before IoCreateDevice).
+
+CRITERIA:
+  judge 1 (DevNameBusy=0)  : FAIL (predicted)
+  judge 2 (first boot usable): PASS (D_openable=True, MountLive=1)
+  judge 3 (MountDupN>=1)   : NOT MET - key absent, condition never observed
+  judge 4 (remount usable) : FAIL as expected (D: unopenable, no new successful mount, MountTryd only +2)

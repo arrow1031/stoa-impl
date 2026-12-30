@@ -1,0 +1,35 @@
+=== F.DRV.03 with build 530c (MountLive / MountOkN / MountTry) ===
+time = 2026-11-11T16:30 .. 16:33   single boot, no reboot in between
+fsd  = D550B679A3FC651F8A20BB5D577632617E69BB9581D807B3F60D3D592C12BD38 (530c)
+
+cycle | phase   | MountLive | MountOkN | MountLastRc | MountTry | CapSec    | Oem4       | D_openable | disk1Offline
+  0   | base    |    1      |    1     |      0      |    4     | 83000000  | 1398031955 |   True     | False
+  1   | offline |    0      |    1     | 0xC000014F  |   14     | 32768     |     0      |   False    | True
+  1   | online  |    0      |    1     | 0xC000014F  |   14     | 32768     |     0      |   False    | False
+  2   | offline |    0      |    2     |      0      |   15     | 83000000  | 1398031955 |   False    | True
+  2   | online  |    0      |    2     |      0      |   15     | 83000000  | 1398031955 |   False    | False
+  3   | offline |    0      |    3     |      0      |   16     | 83000000  | 1398031955 |   False    | True
+  3   | online  |    0      |    3     |      0      |   16     | 83000000  | 1398031955 |   False    | False
+  4   | offline |    0      |    4     |      0      |   17     | 83000000  | 1398031955 |   False    | True
+  4   | online  |    0      |    4     |      0      |   17     | 83000000  | 1398031955 |   False    | False
+  5   | offline |    0      |    5     |      0      |   18     | 83000000  | 1398031955 |   False    | True
+  5   | online  |    0      |    5     |      0      |   18     | 83000000  | 1398031955 |   False    | False
+
+FINDINGS:
+ 1. MountLive = 1 at base (healthy volume), 0 for every sample after the first offline. Never returns to 1.
+    => prediction (1) holds: offline clears MountLive.
+    => prediction (2) holds: online does NOT set MountLive back (H1 unfixed).
+ 2. MountOkN increments by exactly 1 per cycle (1 -> 2 -> 3 -> 4 -> 5) with MountLastRc = 0.
+    => the driver DOES complete successful mount operations repeatedly, and they are counted.
+    => a successful mount does NOT imply the volume becomes reachable: D_openable stays False.
+ 3. MountTry also increments by exactly 1 per cycle (14..18), so a MOUNT_VOLUME-like path IS entered
+    once per cycle; the previous run's 'MountTry never moves' did not reproduce here.
+ 4. CapacitySectorsLo / MountOem4 alternate only at cycle 1 (16 MB device, 0) and then stay on the real
+    partition (83000000 / 1398031955) - i.e. from cycle 2 on the driver is looking at the RIGHT device.
+ 5. External facts never recover: D:\ unopenable in every sample after the first offline (expected, H1).
+
+CONCLUSION: after an offline->online cycle the driver performs and counts a successful mount of the real
+partition, but the volume never becomes reachable from user mode. That is a NEW datum: it is not
+'nothing happens', it is 'the mount happens and does not stick / does not publish a usable path'.
+Next questions for unit-drv01: (a) where MountLive is cleared vs set; (b) why a counted mount leaves the
+DOS link unusable (MountPtLinkLen stays 48 - is that the OLD link, not a re-created one?).

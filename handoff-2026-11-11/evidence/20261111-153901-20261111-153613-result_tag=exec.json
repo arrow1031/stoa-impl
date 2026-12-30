@@ -1,0 +1,85 @@
+CMD:
+$o=@()
+$k="HKLM:\SYSTEM\CurrentControlSet\Control\StFSDiag"
+function G($n){ $v=(Get-ItemProperty -Path $k -Name $n -ErrorAction SilentlyContinue).$n; if($null -eq $v){-999}else{$v} }
+$o += ("=== COLLECT " + (Get-Date -Format o) + " fsd=" + (Get-FileHash "C:\Windows\System32\drivers\stfs-fsd.sys" -Algorithm SHA256).Hash + " Mounted=" + (G 'Mounted') + " disk1Offline=" + (Get-Disk -Number 1 -EA SilentlyContinue).IsOffline + " ===")
+foreach($n in @('ArriveProvRc','ArriveXtra','ArriveLink','MountPubStage','MountPtSeen','MountPtLinkLen','ProvNameQ','ProvIdQ','ProvSuggestQ','ProvLinkAdd','WantFile','WantDir','CreSt','CreDa','UmCreSt','MountCalls','MountTry','MountFail','MountFailRc','MountVolRc','MountOem4','MountIsStfs')){ $o += ("  " + $n + " = " + (G $n)) }
+$o += "=== DRIVE PATHS (from MountedDevices) ==="
+$md=Get-ItemProperty 'HKLM:\SYSTEM\MountedDevices'
+$dos=$md.PSObject.Properties | Where-Object { $_.Name -like '\DosDevices\*:' }
+foreach($d in $dos){
+  $hex=[BitConverter]::ToString($d.Value)
+  $o += ("  " + $d.Name + " hex=" + $hex)
+  if($d.Name -ne '\DosDevices\C:'){
+    $drive=$d.Name -replace '\\DosDevices\\',''
+    $o += ("    openable(" + $drive + "\) = " + (Test-Path -LiteralPath ($drive + '\')))
+    try { [void][IO.Directory]::GetFiles($drive + '\'); $o += "    GetFiles OK" } catch { $in=$_.Exception.InnerException; $o += ("    GetFiles inner=" + $(if($in){'0x{0:X8}' -f $in.HResult}else{'none'})) }
+  }
+}
+$o += "=== MOUNTVOL volumes ==="
+$o += (& mountvol.exe 2>&1 | Out-String)
+$o -join [Environment]::NewLine
+
+---OUT---
+=== COLLECT 2026-11-11T07:36:12.7497712+08:00 fsd=CBAB4A024A588578A7F66CD9053D1D04CA5A1E5B4C21738F1842C47071B7E2A5 Mounted=0 disk1Offline=False ===
+  ArriveProvRc = 0
+  ArriveXtra = 1
+  ArriveLink = 0
+  MountPubStage = 4
+  MountPtSeen = 0
+  MountPtLinkLen = 48
+  ProvNameQ = 1
+  ProvIdQ = 1
+  ProvSuggestQ = -999
+  ProvLinkAdd = -999
+  WantFile = 0
+  WantDir = 0
+  CreSt = 0
+  CreDa = 1048960
+  UmCreSt = 0
+  MountCalls = 1
+  MountTry = 12
+  MountFail = 1
+  MountFailRc = 3221225807
+  MountVolRc = 3221225807
+  MountOem4 = 0
+  MountIsStfs = 1
+=== DRIVE PATHS (from MountedDevices) ===
+  \DosDevices\C: hex=44-4D-49-4F-3A-49-44-3A-FB-44-5D-73-87-49-1C-48-BF-ED-35-D7-D4-07-B8-6B
+  \DosDevices\D: hex=53-54-46-53-56-4F-4C-31-71-4C-77-37-92-37-4F-66-B9-B4-D7-71-B3-3A-5B-35
+    openable(D:\) = True
+    GetFiles OK
+=== MOUNTVOL volumes ===
+创建、删除或列出卷装入点。
+
+MOUNTVOL [drive:]path VolumeName
+MOUNTVOL [drive:]path /D
+MOUNTVOL [drive:]path /L
+MOUNTVOL [drive:]path /P
+MOUNTVOL /R
+MOUNTVOL /N
+MOUNTVOL /E
+MOUNTVOL drive: /S
+
+    path        指定装入点将驻留的现有 NTFS 目录。
+    VolumeName  指定装入点的目标的卷名称。
+    /D          从指定的目录中删除卷装入点。
+    /L          列出指定目录的已装入的卷名称。
+    /P          从指定目录删除卷装入点，卸下此卷并使此卷无法装入。你可以创建
+                一个卷来再次使此卷可以装入。
+    /R          删除不在系统中的、卷的装入点目录和注册表设置。
+    /N          禁用新卷的自动装入。
+    /E          再次启用新卷的自动装入。
+    /S          将 EFI 系统分区装载到提供的驱动器。
+
+当前装入点的 VolumeName 可能值为:
+
+    \\?\Volume{735d44fb-4987-481c-bfed-35d7d407b86b}\
+        C:\
+
+    \\?\Volume{52cb3927-4e6e-4f52-a010-4ca30375fc9c}\
+        *** 无装入点 ***
+
+    \\?\Volume{37774c71-3792-664f-b9b4-d771b33a5b35}\
+拒绝访问。
+

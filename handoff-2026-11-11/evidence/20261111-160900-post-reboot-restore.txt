@@ -1,0 +1,22 @@
+=== POST-REBOOT RESTORE (after H1 probe) ===
+time = 2026-11-11T16:08:08 +08:00
+fsd  = CBAB4A024A588578A7F66CD9053D1D04CA5A1E5B4C21738F1842C47071B7E2A5 (530b)
+
+EXTERNAL FACTS (the only group that counts):
+  dir D:\ -> 驱动器 D 中的卷是 StFS-VOL ; 卷的序列号是 D300-AB44
+  files present: __probe3.txt(1B) stfs-fdrv02.bin(262144B) stfs-second.txt(46B) arr0.bin(4096B)
+  free 42,355,638,272 B
+  D_openable = True
+  write 8192 B -> readback sha match = True  sha=49CB9A57722009BFD287E6F9EADB6BE4BF7F219F8D588A8574708019A313B4AD
+  md_entries = 2 (C:, D: only)
+
+last-writer keys (reference only, NOT criteria):
+  Mounted=1  MountOem4=1398031955 (STFS)  MountFailRc=0xC000014F(3221225807)
+  MountCalls=1  MountTry=4  MountPubStage=4  MountPtLinkLen=48
+  ArriveProvTry=1  ArriveProvRc=0  ArriveXtra=1  ArriveOff=1
+
+CONCLUSION: a reboot restores full usability; the in-session offline->online path does not (H1).
+
+ANOMALY to note: registry Parameters\Arrive = 1 but diag ArriveOff = 1 (arrival still reported off).
+  -> either the driver latches the parameter at first load, or it reads a different location/name.
+  -> with arrival off the volume is still fully usable (matches the reverse self-check result).

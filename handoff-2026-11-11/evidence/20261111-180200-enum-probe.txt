@@ -1,0 +1,24 @@
+=== ENUM-PROBE: are the broadcasts caused by storage enumeration? ===
+time = 2026-11-11T18:01:26 +08:00
+state at start: MountLive=1, D_open=True (healthy)   FsdBootSec=847677631
+
+MountTry_before = 10
+action          = 20 x (Get-Volume | Out-Null ; Get-Partition | Out-Null), then 3 s
+MountTry_after  = 12
+DELTA           = +2      (>=1 => enumeration triggers mount broadcasts)
+
+context at end: CapSec=32734  Oem4=0  MountOkN=1  MountLive=1
+(CapSec=32734 / Oem4=0 again points at the unnamed 16 MB device, i.e. the enumeration is
+ opening something that is not our partition)
+
+VERDICT per the pre-registered table:
+  delta >= 1  => the mount broadcasts are produced by STORAGE ENUMERATION
+              => they are not aimed at our volume; we are just one of the many FSDs asked
+              => unit-drv01's attribution holds.
+
+CHAIN (now complete):
+  1. The '+6 broadcasts' seen earlier come from storage enumeration (opening other
+     partitions/devices with a 16 MB device showing up as the last target).
+  2. Our partition receives no broadcast because nobody opens it.
+  3. Nobody opens it because \??\D: is dangling (the device name increments on every mount).
+  4. Therefore the fix is (C) device-name stabilisation, NOT ignition.

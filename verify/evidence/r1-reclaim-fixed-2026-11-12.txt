@@ -1,0 +1,28 @@
+api_write_probe —— 「公开 API 装配卷 ⇒ 真的能写」端到端取证
+image=F:\Workspace\vm\api_write_probe.img  sectors=262144  cluster=4096
+medium: 复用已物化镜像 F:\Workspace\vm\api_write_probe.img（134217728 字节）
+medium: capacity=262144 扇区（128 MiB）  卷视图=262144 扇区
+format: rc=OK 40rc=0 volume_sectors=262144
+api:   struct_size=624 abi=1.21 host_alloc@80 host_fns=40 B
+[ RUN  ] ① 正例：公开 API + host_alloc 全通道 ⇒ 建目录并读回
+    abi:   表自述 1.21  mctx.host=已装（API 1.6 只有 alloc/free/now_ns 三条）
+watermark: next=12  (reserved[chk=1 rootlog=2 xf=4+8] tables[sub=0+0 snap=0+0 sv=0+0] rows=0 shards=0 present=0)
+bad-check: 判据可用 23878 簇 / 查不到 0 簇（整卷 [0, 23878)）⇒ seal 走 R2 先验否决（判据完整）
+alloc(70): epoch=1 total=23878 used=12 free=23866 bad=0 degraded=0
+    mount: abi=1.21  tables_present=1  rows_capacity=3931  cluster=4096  sectors=262144
+    alloc: 建表后 reserved_total=4 used=16
+    readback: found=1  条目=1  枚举页=1
+    reclaim: 写前 used=21 released=1 ⇒ 写后 used=42 released=8（写入 16 簇）
+    walk: 删除前 条目=10（本文件 3 条；全卷 39 簇）
+    recycle: considered=1 purged=1 expired=0 clusters_released=19
+    walk: 删除后 条目=7（本文件 0 条；全卷 20 簇）
+    walk: 全卷簇数 39 → 20（减少 19）；回收真归还 19 簇
+    reclaim: 删后 used=25 released=33 held=0（★ 这两个计数器只反映 70 的冷路径，与删除路径不可比 ⇒ 只观察不判死）
+    alloc: 写+删之后 reserved_total=46 released=33 used=25 held=0 no_space=0
+[  OK  ] ① 正例
+[ RUN  ] ② 反例（负控）：同一条路，host_alloc = NULL ⇒ 写必须**诚实失败**
+    neg: volume_open(host_alloc=NULL) rc=OK（挂载成功与否都如实记录）
+    neg: dir_create rc=NOT_SUPPORTED（返回码原样打出，不解读成成功）
+    neg: 失败后枚举 条目=1 页=1 found=0
+[  OK  ] ② 反例（负控）
+==== API 写取证：通过 50 项，失败 0 项 ====

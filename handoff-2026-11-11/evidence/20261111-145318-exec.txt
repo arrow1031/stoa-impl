@@ -1,0 +1,62 @@
+CMD:
+$o=@()
+$o += "=== DIRECT D: TEST ==="
+$o += ("Test-Path(Literal D:\) = " + (Test-Path -LiteralPath 'D:\'))
+$o += ("DirExists(D:\)        = " + [IO.Directory]::Exists('D:\'))
+$o += ("Test-Path(Literal D:) = " + (Test-Path -LiteralPath 'D:'))
+$o += "--- dir D:\ ---"
+$o += (& cmd.exe /c "dir D:\ 2>&1" | Out-String)
+$o += "--- volume info D: ---"
+$o += (& cmd.exe /c "vol D: 2>&1" | Out-String)
+$o += "--- fsutil D: ---"
+$o += (& cmd.exe /c "fsutil fsinfo volumeinfo D: 2>&1" | Out-String)
+$o += "--- write test D: ---"
+try{
+  $b="probe-" + (Get-Date -Format o)
+  [IO.File]::WriteAllText('D:\__fdrv01.txt', $b)
+  $rb=[IO.File]::ReadAllText('D:\__fdrv01.txt')
+  $o += ("  WRITE_OK match=" + ($rb -eq $b))
+  $h1=(Get-FileHash 'D:\__fdrv01.txt' -Algorithm SHA256).Hash
+  $o += ("  sha=" + $h1)
+  Remove-Item -LiteralPath 'D:\__fdrv01.txt' -Force -ErrorAction SilentlyContinue
+  $o += "  removed"
+}catch{ $o += ("  WRITE_FAIL=" + $_.Exception.GetType().Name + ": " + $_.Exception.Message) }
+$o += "=== MountedDevices D: data hex ==="
+try{
+  $v=(Get-ItemProperty 'HKLM:\SYSTEM\MountedDevices' -Name '\DosDevices\D:').'\DosDevices\D:'
+  $o += ("  len=" + $v.Length + " hex=" + ([BitConverter]::ToString($v)))
+}catch{ $o += ("  read failed: " + $_.Exception.Message) }
+$o += "=== diag quick ==="
+$k="HKLM:\SYSTEM\CurrentControlSet\Control\StFSDiag"
+foreach($n in @('UmCreOk','UmCreSt','UmQvOk','MountPtMatchDev','MountPtMatchSymLen','MountPtSeen','Mounted','MountPublished','ArriveRc')){ $v=(Get-ItemProperty -Path $k -Name $n -ErrorAction SilentlyContinue).$n; $o += ("  " + $n + " = " + $(if($null -eq $v){"<absent>"}else{$v})) }
+$o -join [Environment]::NewLine
+
+---OUT---
+=== DIRECT D: TEST ===
+Test-Path(Literal D:\) = False
+DirExists(D:\)        = False
+Test-Path(Literal D:) = False
+--- dir D:\ ---
+系统找不到指定的路径。
+
+--- volume info D: ---
+
+系统找不到指定的路径。
+
+--- fsutil D: ---
+错误:  系统找不到指定的路径。
+
+--- write test D: ---
+  WRITE_FAIL=MethodInvocationException: 使用“2”个参数调用“WriteAllText”时发生异常:“未能找到路径“D:\__fdrv01.txt”的一部分。”
+=== MountedDevices D: data hex ===
+  len=24 hex=53-54-46-53-56-4F-4C-31-71-4C-77-37-92-37-4F-66-B9-B4-D7-71-B3-3A-5B-35
+=== diag quick ===
+  UmCreOk = 151
+  UmCreSt = 3221225658
+  UmQvOk = 78
+  MountPtMatchDev = 1
+  MountPtMatchSymLen = 28
+  MountPtSeen = 0
+  Mounted = 1
+  MountPublished = 1
+  ArriveRc = 3221225480

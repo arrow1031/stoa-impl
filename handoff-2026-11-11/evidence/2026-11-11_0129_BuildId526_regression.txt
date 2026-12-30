@@ -1,0 +1,67 @@
+=== STFS UPDATE 17:28:09 ===
+ok  stfs.sys  370576
+ok  stfs-fsd.sys  343952
+ok  stfs.inf  4758
+ok  stfs.cat  2783
+ok  nxfs-test.cer  792
+ok  devcon.exe  116216
+--- 褰撳墠 sys 鐨?sha256 ---
+89AF7065457CB0012678217C67010350A999F603FF04AE94713866ABDAA618CF
+--- devcon update锛堜笉鏂板缓鑺傜偣锛?--
+Updating drivers for root\StfsVolume from C:\stfsdrv\stfs.inf.
+Drivers installed successfully.
+
+devcon update rc=0
+--- devcon restart ---
+ROOT\SYSTEM\0001                                            : Restarted
+ROOT\SYSTEM\0002                                            : Restarted
+2 device(s) restarted.
+
+--- services ---
+
+Name     Status
+----     ------
+stfsvol Running
+
+
+
+--- devnodes ---
+
+Status            Problem FriendlyName                    InstanceId      
+------            ------- ------------                    ----------      
+OK           CM_PROB_NONE 即插即用软件设备枚举器                     ROOT\SYSTEM\0000
+Error  CM_PROB_FAILED_ADD StFS Volume (MOUNTDEV provider) ROOT\SYSTEM\0001
+Error  CM_PROB_FAILED_ADD StFS Volume (MOUNTDEV provider) ROOT\SYSTEM\0002
+
+
+
+--- StFSDiag ---
+  BuildTagDeep = 539365640
+  DeepBuildTag = 539365640
+  DeepDeferred = 2
+  DeepIrqlDrop = 0
+  DeepNoInit = 0
+  DeepOverflow = 0
+  DiagOwnerProv = 1
+  ProvAdd = 1
+  ProvAddDup = 1
+  ProvAddDupPath = 1
+  ProvAddEntry = 1
+  ProvAddName = 1
+  ProvAddPath = 1
+  ProvAddWin = 1
+  ProvAlive = 1
+  ProvBootSec = 847618127
+  ProvBuildId = 526
+  ProvBusRel = 0
+  ProvIfRc = 3221225659
+  ProvRemove = 1
+  ProvStaticSkip = 1
+  UnloadDone = 1
+  UnloadEnter = 1
+  UnloadNoVol = 1
+  VolBusRel = 0
+  WorkerFail = 0
+  WorkerLowStack = 0
+  WorkerRuns = 50
+=== DONE ===

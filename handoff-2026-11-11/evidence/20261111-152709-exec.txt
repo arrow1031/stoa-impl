@@ -1,0 +1,75 @@
+CMD:
+$o=@()
+$o += "=== BRING DISK 1 ONLINE ==="
+try{ Set-Disk -Number 1 -IsOffline $false -ErrorAction Stop; $o += "  Set-Disk online OK" }catch{ $o += ("  Set-Disk FAILED: " + $_.Exception.Message) }
+Start-Sleep -Seconds 5
+$o += (Get-Disk -Number 1 -EA SilentlyContinue | Format-List Number,OperationalStatus,IsOffline,IsReadOnly | Out-String)
+$k="HKLM:\SYSTEM\CurrentControlSet\Control\StFSDiag"
+$o += "=== GATE: Mounted? ==="
+foreach($n in @('Mounted','MountCalls','MountTry','MountFail','MountFailRc','MountVolRc','MountPtSeen')){
+  $v=(Get-ItemProperty -Path $k -Name $n -EA SilentlyContinue).$n
+  $o += ("  " + $n + " = " + $(if($null -eq $v){"<absent>"}else{$v}))
+}
+Start-Sleep -Seconds 4
+$o += "=== AFTER 4s ==="
+foreach($n in @('Mounted','MountCalls','MountTry','MountFail','MountFailRc','MountPtSeen','MountPublished')){ $v=(Get-ItemProperty -Path $k -Name $n -EA SilentlyContinue).$n; $o += ("  " + $n + " = " + $(if($null -eq $v){"<absent>"}else{$v})) }
+$o += "=== 15 KEYS ==="
+foreach($n in @('ArriveProvTry','ArriveProvRc','ArriveFsdTry','ArriveFsdRc','ArriveSrc','ArriveAskN','ArriveXtra','ArriveLink','MountPubStage','MountPubReal','MountPtLinkLen','WantFile','WantDir','RootIsDir')){
+  $v=(Get-ItemProperty -Path $k -Name $n -EA SilentlyContinue).$n
+  $o += ("  " + $n + " = " + $(if($null -eq $v){"<absent>"}else{$v}))
+}
+$o += "=== ACCESS ==="
+$vp='\\?\Volume{37774C71-3792-664F-B9B4-D771B33A5B35}\'
+$o += ("  Test-Path vp = " + (Test-Path -LiteralPath $vp) + " DirExists(D:\) = " + [IO.Directory]::Exists('D:\'))
+try { [void][IO.Directory]::GetFiles('D:\') ; $o += "  GetFiles OK" } catch { $e=$_.Exception; $in=$e.InnerException; $o += ("  GetFiles inner=" + $(if($in){'0x{0:X8}' -f $in.HResult}else{'none'})) }
+try { $fs=[IO.File]::Open('D:\__probe3.txt',[IO.FileMode]::Create,[IO.FileAccess]::Write); $fs.WriteByte(66); $fs.Close(); $o += ("  WRITE_OK sha=" + (Get-FileHash 'D:\__probe3.txt' -Algorithm SHA256).Hash); Remove-Item -LiteralPath 'D:\__probe3.txt' -Force -EA SilentlyContinue } catch { $o += ("  WRITE_FAIL " + $_.Exception.Message) }
+$o -join [Environment]::NewLine
+
+---OUT---
+=== BRING DISK 1 ONLINE ===
+  Set-Disk online OK
+
+
+Number            : 1
+OperationalStatus : Online
+IsOffline         : False
+IsReadOnly        : False
+
+
+
+
+=== GATE: Mounted? ===
+  Mounted = 0
+  MountCalls = 1
+  MountTry = 11
+  MountFail = 1
+  MountFailRc = 3221225807
+  MountVolRc = 3221225807
+  MountPtSeen = 0
+=== AFTER 4s ===
+  Mounted = 0
+  MountCalls = 1
+  MountTry = 11
+  MountFail = 1
+  MountFailRc = 3221225807
+  MountPtSeen = 0
+  MountPublished = 1
+=== 15 KEYS ===
+  ArriveProvTry = <absent>
+  ArriveProvRc = <absent>
+  ArriveFsdTry = <absent>
+  ArriveFsdRc = <absent>
+  ArriveSrc = <absent>
+  ArriveAskN = <absent>
+  ArriveXtra = <absent>
+  ArriveLink = <absent>
+  MountPubStage = <absent>
+  MountPubReal = <absent>
+  MountPtLinkLen = <absent>
+  WantFile = <absent>
+  WantDir = <absent>
+  RootIsDir = <absent>
+=== ACCESS ===
+  Test-Path vp = False DirExists(D:\) = False
+  GetFiles inner=0x80070003
+  WRITE_FAIL 使用“3”个参数调用“Open”时发生异常:“未能找到路径“D:\__probe3.txt”的一部分。”

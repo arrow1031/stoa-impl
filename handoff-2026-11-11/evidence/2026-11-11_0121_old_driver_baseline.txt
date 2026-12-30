@@ -1,0 +1,24 @@
+=== STFS UPDATE 17:27:59 ===
+ok  stfs.sys  370576
+ok  stfs-fsd.sys  343952
+ok  stfs.inf  4758
+ok  stfs.cat  2783
+ok  nxfs-test.cer  792
+ok  devcon.exe  116216
+--- 褰撳墠 sys 鐨?sha256 ---
+89AF7065457CB0012678217C67010350A999F603FF04AE94713866ABDAA618CF
+--- devcon update锛堜笉鏂板缓鑺傜偣锛?--
+Updating drivers for root\StfsVolume from C:\stfsdrv\stfs.inf.
+devcon.exe : devcon.exe failed.
+所在位置 C:\stfs\go.ps1:17 字符: 7
++ Say ((& (Join-Path $D "devcon.exe") update (Join-Path $D "stfs.inf")  ...
++       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (devcon.exe failed.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+devcon update rc=2
+--- devcon restart ---
+ROOT\SYSTEM\0001                                            : Restarted
+ROOT\SYSTEM\0002                                            : Restarted
+2 device(s) restarted.
