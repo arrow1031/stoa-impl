@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="900" viewBox="0 0 1240 900" role="img" aria-labelledby="title desc">
+  <title id="title">StFS layered architecture</title>
+  <desc id="desc">Layered architecture from Windows applications and UEFI firmware through API assembly, core packages, storage, compatibility, to the device, with supporting D0, C0 and E0 packages.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#7c93b3"/>
+    </marker>
+    <style>
+      .t { font-family: Segoe UI, Inter, Noto Sans, Arial, sans-serif; fill: #e6edf7; }
+      .h { font-size: 18px; font-weight: 700; }
+      .b { font-size: 15px; font-weight: 600; }
+      .s { font-size: 12px; fill: #9fb0c7; }
+      .tag { font-size: 11px; fill: #7c93b3; letter-spacing: 0.08em; }
+    </style>
+  </defs>
+  <rect width="1240" height="900" fill="#0b1220"/>
+  <text x="60" y="30" class="t h">StFS — layered architecture</text>
+  <text x="1180" y="30" class="t tag" text-anchor="end">build b1377 · 2027-01</text>
+
+  <!-- Row 1: clients -->
+  <rect x="80" y="52" width="320" height="72" rx="12" fill="#111c2e" stroke="#2b3c55"/>
+  <text x="240" y="82" class="t b" text-anchor="middle">Windows apps · Win32 file API</text>
+  <text x="240" y="103" class="t s" text-anchor="middle">CreateFile / ReadFile / WriteFile / Flush</text>
+
+  <rect x="820" y="52" width="340" height="72" rx="12" fill="#111c2e" stroke="#2b3c55"/>
+  <text x="990" y="82" class="t b" text-anchor="middle">UEFI firmware</text>
+  <text x="990" y="103" class="t s" text-anchor="middle">Block I/O · read-only pre-boot access</text>
+
+  <!-- Row 2: platform translators -->
+  <rect x="60" y="154" width="380" height="84" rx="12" fill="#1b1a12" stroke="#d97706" stroke-width="1.5"/>
+  <text x="250" y="184" class="t b" text-anchor="middle">windows-driver (.sys)</text>
+  <text x="250" y="206" class="t s" text-anchor="middle">FSD / IRP ⇄ ABI translation · mount validates ABI table</text>
+  <text x="250" y="223" class="t s" text-anchor="middle">never touches on-disk format · per-volume state</text>
+
+  <rect x="800" y="154" width="380" height="84" rx="12" fill="#141a26" stroke="#64748b" stroke-width="1.5"/>
+  <text x="990" y="184" class="t b" text-anchor="middle">B0 · EFI read-only driver</text>
+  <text x="990" y="206" class="t s" text-anchor="middle">UEFI Block I/O · three-stage boot</text>
+  <text x="990" y="223" class="t s" text-anchor="middle">handle handoff · 57/57 real-firmware checks</text>
+
+  <!-- Row 3: API assembly -->
+  <rect x="130" y="270" width="980" height="66" rx="12" fill="#12213d" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="620" y="299" class="t b" text-anchor="middle">05 · API assembly — public ABI stfs.h + kernel subtable</text>
+  <text x="620" y="320" class="t s" text-anchor="middle">42 public members · kernel subtable 616 B (46 required + 29 optional) · fail-closed handshake · aarch64 gate</text>
+
+  <!-- Arrows: clients to translators -->
+  <line x1="240" y1="124" x2="240" y2="154" stroke="#7c93b3" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="990" y1="124" x2="990" y2="154" stroke="#7c93b3" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <!-- Arrows: translators to 05 -->
+  <path d="M 250 238 L 250 254 L 420 254 L 420 270" fill="none" stroke="#7c93b3" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M 990 238 L 990 254 L 820 254 L 820 270" fill="none" stroke="#7c93b3" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- Bus from 05 down to core packages -->
+  <line x1="620" y1="336" x2="620" y2="358" stroke="#7c93b3" stroke-width="1.6"/>
+  <line x1="146" y1="358" x2="1066" y2="358" stroke="#7c93b3" stroke-width="1.6"/>
+  <line x1="146" y1="358" x2="146" y2="378" stroke="#7c93b3" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="330" y1="358" x2="330" y2="378" stroke="#7c93b3" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="514" y1="358" x2="514" y2="378" stroke="#7c93b3" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="698" y1="358" x2="698" y2="378" stroke="#7c93b3" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="882" y1="358" x2="882" y2="378" stroke="#7c93b3" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="1066" y1="358" x2="1066" y2="378" stroke="#7c93b3" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- Row 4: core packages -->
+  <rect x="60" y="378" width="172" height="104" rx="12" fill="#13233f" stroke="#3b82f6"/>
+  <text x="146" y="405" class="t b" text-anchor="middle">40 · Metadata</text>
+  <text x="146" y="426" class="t s" text-anchor="middle">CoW · transactions</text>
+  <text x="146" y="443" class="t s" text-anchor="middle">ledger · snapshots</text>
+  <text x="146" y="460" class="t s" text-anchor="middle">dir index · predictor</text>
+
+  <rect x="244" y="378" width="172" height="104" rx="12" fill="#13233f" stroke="#3b82f6"/>
+  <text x="330" y="405" class="t b" text-anchor="middle">50 · Logging</text>
+  <text x="330" y="426" class="t s" text-anchor="middle">3-tier folder logs</text>
+  <text x="330" y="443" class="t s" text-anchor="middle">checkpoints</text>
+  <text x="330" y="460" class="t s" text-anchor="middle">replay · recovery</text>
+
+  <rect x="428" y="378" width="172" height="104" rx="12" fill="#13233f" stroke="#3b82f6"/>
+  <text x="514" y="405" class="t b" text-anchor="middle">60 · Cross-file</text>
+  <text x="514" y="426" class="t s" text-anchor="middle">pending queue</text>
+  <text x="514" y="443" class="t s" text-anchor="middle">handoff arbitration</text>
+  <text x="514" y="460" class="t s" text-anchor="middle">intent / completion</text>
+
+  <rect x="612" y="378" width="172" height="104" rx="12" fill="#13233f" stroke="#3b82f6"/>
+  <text x="698" y="405" class="t b" text-anchor="middle">70 · Blocks</text>
+  <text x="698" y="426" class="t s" text-anchor="middle">reservation</text>
+  <text x="698" y="443" class="t s" text-anchor="middle">growth · reclaim</text>
+  <text x="698" y="460" class="t s" text-anchor="middle">footprint telemetry</text>
+
+  <rect x="796" y="378" width="172" height="104" rx="12" fill="#13233f" stroke="#3b82f6"/>
+  <text x="882" y="405" class="t b" text-anchor="middle">80 · Translation</text>
+  <text x="882" y="426" class="t s" text-anchor="middle">request translation</text>
+  <text x="882" y="443" class="t s" text-anchor="middle">per-volume mapping</text>
+  <text x="882" y="460" class="t s" text-anchor="middle">hot cache</text>
+
+  <rect x="980" y="378" width="172" height="104" rx="12" fill="#13233f" stroke="#3b82f6"/>
+  <text x="1066" y="405" class="t b" text-anchor="middle">90 · Program</text>
+  <text x="1066" y="426" class="t s" text-anchor="middle">program marking</text>
+  <text x="1066" y="443" class="t s" text-anchor="middle">type identification</text>
+  <text x="1066" y="460" class="t s" text-anchor="middle">folder optimisation</text>
+
+  <!-- Bus from core packages down to 30 -->
+  <line x1="146" y1="482" x2="146" y2="500" stroke="#7c93b3" stroke-width="1.6"/>
+  <line x1="330" y1="482" x2="330" y2="500" stroke="#7c93b3" stroke-width="1.6"/>
+  <line x1="514" y1="482" x2="514" y2="500" stroke="#7c93b3" stroke-width="1.6"/>
+  <line x1="698" y1="482" x2="698" y2="500" stroke="#7c93b3" stroke-width="1.6"/>
+  <line x1="882" y1="482" x2="882" y2="500" stroke="#7c93b3" stroke-width="1.6"/>
+  <line x1="1066" y1="482" x2="1066" y2="500" stroke="#7c93b3" stroke-width="1.6"/>
+  <line x1="146" y1="500" x2="1066" y2="500" stroke="#7c93b3" stroke-width="1.6"/>
+  <line x1="620" y1="500" x2="620" y2="518" stroke="#7c93b3" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- Row 5: storage -->
+  <rect x="130" y="518" width="980" height="62" rx="12" fill="#0f2726" stroke="#14b8a6" stroke-width="1.5"/>
+  <text x="620" y="544" class="t b" text-anchor="middle">30 · Storage abstraction</text>
+  <text x="620" y="565" class="t s" text-anchor="middle">cluster / byte I/O · bad-sector bitmap · SMART · zone plan · reserve gate · read-error write repair</text>
+
+  <!-- Row 6: compatibility -->
+  <rect x="130" y="606" width="980" height="62" rx="12" fill="#0f2726" stroke="#14b8a6" stroke-width="1.5"/>
+  <text x="620" y="632" class="t b" text-anchor="middle">20 · Compatibility &amp; safe paths</text>
+  <text x="620" y="653" class="t s" text-anchor="middle">on-disk layout v2 (single implementation) · CRC32C · range / alignment checks · offset open</text>
+
+  <!-- Row 7: device -->
+  <rect x="250" y="700" width="740" height="58" rx="12" fill="#1a2333" stroke="#64748b" stroke-width="1.5"/>
+  <text x="620" y="725" class="t b" text-anchor="middle">Device</text>
+  <text x="620" y="745" class="t s" text-anchor="middle">real disk / volume / image file / UEFI Block IO</text>
+
+  <!-- Arrows between bands -->
+  <line x1="620" y1="580" x2="620" y2="606" stroke="#7c93b3" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="620" y1="668" x2="620" y2="700" stroke="#7c93b3" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- Side annotations: write / read / recovery -->
+  <text x="40" y="480" class="t tag" transform="rotate(-90 40 480)" text-anchor="middle">write: WritePrep · commit group · CoW · logs</text>
+  <text x="1210" y="480" class="t tag" transform="rotate(90 1210 480)" text-anchor="middle">read: map check · tag-checked caches · prefetch</text>
+
+  <!-- Supporting packages -->
+  <text x="620" y="806" class="t tag" text-anchor="middle">SUPPORTING PACKAGES</text>
+  <rect x="150" y="818" width="290" height="58" rx="12" fill="#1c1633" stroke="#8b5cf6"/>
+  <text x="295" y="843" class="t b" text-anchor="middle">D0 · Volumes &amp; partitions</text>
+  <text x="295" y="862" class="t s" text-anchor="middle">MBR / GPT · create / delete / resize · format entry</text>
+  <rect x="475" y="818" width="290" height="58" rx="12" fill="#1c1633" stroke="#8b5cf6"/>
+  <text x="620" y="843" class="t b" text-anchor="middle">C0 · Compression engine</text>
+  <text x="620" y="862" class="t s" text-anchor="middle">experimental · pending-job queue · measurements</text>
+  <rect x="800" y="818" width="290" height="58" rx="12" fill="#1c1633" stroke="#8b5cf6"/>
+  <text x="945" y="843" class="t b" text-anchor="middle">E0 · Reference counting</text>
+  <text x="945" y="862" class="t s" text-anchor="middle">shared-object lifetime helpers</text>
+</svg>

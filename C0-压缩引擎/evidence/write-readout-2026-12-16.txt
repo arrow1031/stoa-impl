@@ -1,0 +1,54 @@
+# v4 压缩写侧读数（2026-12-16，task-163 写侧卡）
+# 环境：zig cc（仓库约定运行时 python）；构建目录 F:\Workspace\_c0_build_cw163（不入仓）
+
+## [1] 独立测试 plain（C0-压缩引擎, python build.py test 的 [6/6] 段）
+
+CASE kind=zero file= 49152 k=4 rc= 0 pages= 12 chunks=  3 raw=  0 comp= 12 pad= 0 data=   312 table=  224 clusters=  1/ 13 saved=923%o verify= 12 maxcl=1 handoff=1
+CASE kind=text file= 49152 k=4 rc= 0 pages= 12 chunks=  3 raw=  0 comp= 12 pad= 0 data=  2064 table=  224 clusters=  1/ 13 saved=923%o verify= 12 maxcl=1 handoff=1
+CASE kind=rand file= 49152 k=4 rc= 1 pages= 12 chunks=  3 raw= 12 comp=  0 pad= 0 data=     0 table=    0 clusters=  0/ 13 saved=  0%o verify=  0 maxcl=0 handoff=0
+CASE kind=mix  file= 49152 k=4 rc= 0 pages= 12 chunks=  3 raw=  6 comp=  6 pad= 0 data= 25608 table=  224 clusters=  7/ 13 saved=461%o verify= 12 maxcl=2 handoff=1
+CASE kind=zero file= 65536 k=4 rc= 0 pages= 16 chunks=  4 raw=  0 comp= 16 pad= 0 data=   416 table=  288 clusters=  1/ 17 saved=941%o verify= 16 maxcl=1 handoff=1
+CASE kind=text file= 65536 k=4 rc= 0 pages= 16 chunks=  4 raw=  0 comp= 16 pad= 0 data=  2752 table=  288 clusters=  1/ 17 saved=941%o verify= 16 maxcl=1 handoff=1
+CASE kind=rand file= 65536 k=4 rc= 1 pages= 16 chunks=  4 raw= 16 comp=  0 pad= 0 data=     0 table=    0 clusters=  0/ 17 saved=  0%o verify=  0 maxcl=0 handoff=0
+CASE kind=mix  file= 65536 k=4 rc= 0 pages= 16 chunks=  4 raw=  8 comp=  8 pad= 0 data= 34144 table=  288 clusters=  9/ 17 saved=470%o verify= 16 maxcl=2 handoff=1
+CASE kind=zero file= 81920 k=4 rc= 0 pages= 20 chunks=  5 raw=  0 comp= 20 pad= 0 data=   520 table=  352 clusters=  1/ 21 saved=952%o verify= 20 maxcl=1 handoff=1
+CASE kind=text file= 81920 k=4 rc= 0 pages= 20 chunks=  5 raw=  0 comp= 20 pad= 0 data=  3440 table=  352 clusters=  1/ 21 saved=952%o verify= 20 maxcl=1 handoff=1
+CASE kind=mix  file= 81920 k=4 rc= 0 pages= 20 chunks=  5 raw= 10 comp= 10 pad= 0 data= 42680 table=  352 clusters= 11/ 21 saved=476%o verify= 20 maxcl=2 handoff=1
+CASE kind=zero file=262144 k=4 rc= 0 pages= 64 chunks= 16 raw=  0 comp= 64 pad= 0 data=  1664 table= 1056 clusters=  1/ 65 saved=984%o verify= 64 maxcl=1 handoff=1
+CASE kind=text file=262144 k=4 rc= 0 pages= 64 chunks= 16 raw=  0 comp= 64 pad= 0 data= 11008 table= 1056 clusters=  3/ 65 saved=953%o verify= 64 maxcl=2 handoff=1
+CASE kind=mix  file=262144 k=4 rc= 0 pages= 64 chunks= 16 raw= 32 comp= 32 pad= 0 data=136576 table= 1056 clusters= 34/ 65 saved=476%o verify= 64 maxcl=2 handoff=1
+CASE kind=text file= 50386 k=4 rc= 0 pages= 13 chunks=  4 raw=  0 comp= 13 pad= 0 data=  2225 table=  276 clusters=  1/ 13 saved=923%o verify= 13 maxcl=1 handoff=1
+CASE kind=mix  file= 65537 k=4 rc= 0 pages= 17 chunks=  5 raw=  9 comp=  8 pad= 0 data= 34145 table=  340 clusters=  9/ 17 saved=470%o verify= 17 maxcl=2 handoff=1
+CASE kind=text file= 12288 k=1 rc= 0 pages=  3 chunks=  3 raw=  0 comp=  3 pad= 0 data=   516 table=  188 clusters=  1/  4 saved=750%o verify=  3 maxcl=1 handoff=1
+CASE kind=text file= 16384 k=1 rc= 0 pages=  4 chunks=  4 raw=  0 comp=  4 pad= 0 data=   688 table=  240 clusters=  1/  5 saved=800%o verify=  4 maxcl=1 handoff=1
+CASE kind=text file= 20480 k=1 rc= 0 pages=  5 chunks=  5 raw=  0 comp=  5 pad= 0 data=   860 table=  292 clusters=  1/  6 saved=833%o verify=  5 maxcl=1 handoff=1
+CASE kind=text file= 65536 k=1 rc= 0 pages= 16 chunks= 16 raw=  0 comp= 16 pad= 0 data=  2752 table=  864 clusters=  1/ 17 saved=941%o verify= 16 maxcl=1 handoff=1
+CASE kind=text file= 24576 k=2 rc= 0 pages=  6 chunks=  3 raw=  0 comp=  6 pad= 0 data=  1032 table=  200 clusters=  1/  7 saved=857%o verify=  6 maxcl=1 handoff=1
+CASE kind=text file= 32768 k=2 rc= 0 pages=  8 chunks=  4 raw=  0 comp=  8 pad= 0 data=  1376 table=  256 clusters=  1/  9 saved=888%o verify=  8 maxcl=1 handoff=1
+CASE kind=text file= 40960 k=2 rc= 0 pages= 10 chunks=  5 raw=  0 comp= 10 pad= 0 data=  1720 table=  312 clusters=  1/ 11 saved=909%o verify= 10 maxcl=1 handoff=1
+CASE kind=text file=131072 k=2 rc= 0 pages= 32 chunks= 16 raw=  0 comp= 32 pad= 0 data=  5504 table=  928 clusters=  2/ 33 saved=939%o verify= 32 maxcl=2 handoff=1
+CASE kind=text file= 49152 k=4 rc= 0 pages= 12 chunks=  3 raw=  0 comp= 12 pad= 0 data=  2064 table=  224 clusters=  1/ 13 saved=923%o verify= 12 maxcl=1 handoff=1
+CASE kind=text file= 65536 k=4 rc= 0 pages= 16 chunks=  4 raw=  0 comp= 16 pad= 0 data=  2752 table=  288 clusters=  1/ 17 saved=941%o verify= 16 maxcl=1 handoff=1
+CASE kind=text file= 81920 k=4 rc= 0 pages= 20 chunks=  5 raw=  0 comp= 20 pad= 0 data=  3440 table=  352 clusters=  1/ 21 saved=952%o verify= 20 maxcl=1 handoff=1
+CASE kind=text file=262144 k=4 rc= 0 pages= 64 chunks= 16 raw=  0 comp= 64 pad= 0 data= 11008 table= 1056 clusters=  3/ 65 saved=953%o verify= 64 maxcl=2 handoff=1
+CASE kind=text file= 98304 k=8 rc= 0 pages= 24 chunks=  3 raw=  0 comp= 24 pad= 0 data=  4128 table=  272 clusters=  2/ 25 saved=920%o verify= 24 maxcl=2 handoff=1
+CASE kind=text file=131072 k=8 rc= 0 pages= 32 chunks=  4 raw=  0 comp= 32 pad= 0 data=  5504 table=  352 clusters=  2/ 33 saved=939%o verify= 32 maxcl=2 handoff=1
+CASE kind=text file=163840 k=8 rc= 0 pages= 40 chunks=  5 raw=  0 comp= 40 pad= 0 data=  6880 table=  432 clusters=  2/ 41 saved=951%o verify= 40 maxcl=2 handoff=1
+CASE kind=rand file=131072 k=4 rc= 1 pages= 32 chunks=  8 raw= 32 comp=  0 pad= 0 data=     0 table=    0 clusters=  0/ 33 saved=  0%o verify=  0 maxcl=0 handoff=0
+CASE kind=text file= 65536 k=4 rc= 1 pages= 16 chunks=  4 raw=  0 comp= 16 pad= 0 data=     0 table=    0 clusters=  0/ 17 saved=941%o verify=  0 maxcl=0 handoff=0
+PAD trim=37CASE kind=mix  file= 24576 k=4 rc= 0 pages=  6 chunks=  2 raw=  1 comp=  5 pad= 1 data=  8872 table=  152 clusters=  3/  7 saved=571%o verify=  6 maxcl=2 handoff=1
+SUMMARY checks=600 failed=0
+
+## [2] 显式入口 tools/cw_probe（真实文件；K=4，门槛 250 permille）
+
+FILE COMPRESS-READ-PATH-SLICE-2026-12-16.md     size=   13343 k=4 verdict=COMPRESSED pages=    4 chunks=    1 raw=    0 comp=    4 pad=  0 data=     9930 table=     96 clusters=      3/      4 saved= 250%o verify=    4 maxcl=2 handoff=1 crc=faa550e8
+FILE chunk_write.c                              size=   20543 k=4 verdict=COMPRESSED pages=    6 chunks=    2 raw=    1 comp=    5 pad=  0 data=    10559 table=    152 clusters=      3/      6 saved= 500%o verify=    6 maxcl=2 handoff=1 crc=4584c313
+FILE stfs_win.c                                 size= 1674659 k=4 verdict=COMPRESSED pages=  409 chunks=  103 raw=    0 comp=  409 pad=  0 data=  1038980 table=   6612 clusters=    255/    410 saved= 378%o verify=  409 maxcl=2 handoff=1 crc=c9fe5840
+FILE stfs_disk_layout.h                         size=   25908 k=4 verdict=COMPRESSED pages=    7 chunks=    2 raw=    0 comp=    7 pad=  0 data=    16243 table=    156 clusters=      4/      7 saved= 428%o verify=    7 maxcl=2 handoff=1 crc=09d7b5e9
+FILE readout-2026-12-15.json                    size=   21701 k=4 verdict=COMPRESSED pages=    6 chunks=    2 raw=    0 comp=    6 pad=  0 data=     8464 table=    152 clusters=      3/      6 saved= 500%o verify=    6 maxcl=2 handoff=1 crc=1807d984
+FILE COORDINATION.md                            size=  201685 k=4 verdict=SKIP       pages=   50 chunks=   13 raw=    0 comp=   50 pad=  0 data=        0 table=      0 clusters=      0/     50 saved= 200%o verify=    0 maxcl=0 handoff=0 crc=1ed88a90
+FILE rand262144.bin                             size=  262144 k=4 verdict=SKIP       pages=   64 chunks=   16 raw=   64 comp=    0 pad=  0 data=        0 table=      0 clusters=      0/     65 saved=   0%o verify=    0 maxcl=0 handoff=0 crc=da250ef3
+
+## [3] 同一个显式入口、门槛拉到 1 permille（证明 SKIP 是门槛判定，不是「压不动」）
+
+FILE COORDINATION.md                            size=  201685 k=4 verdict=COMPRESSED pages=   50 chunks=   13 raw=    0 comp=   50 pad=  0 data=   160227 table=    856 clusters=     40/     50 saved= 200%o verify=   50 maxcl=2 handoff=1 crc=1ed88a90

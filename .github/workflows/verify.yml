@@ -1,0 +1,52 @@
+name: verify
+
+# 实现侧验收：把"各包 AC-* 全通过"变成机器约束——任何一次提交都要能编译、
+# 跑过验收测试，并守住无分配 / 无断言 / 双编译等纪律。
+#
+# ABI 头来自公开子模块 arrow1031/stoa-api-design（fs-api-design/）；
+# actions/checkout 的 submodules: recursive 直接拉取，不需要任何私有凭据。
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  implement:
+    name: 实现包构建与验收（zig + Python）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: 核对 ABI 头（公开子模块）
+        run: |
+          test -f fs-api-design/stfs.h
+          grep -m1 'STFS_API_VERSION' fs-api-design/stfs.h
+
+      - name: 安装 zig（提供 C/C++ 编译器；与本地验证工具链一致）
+        uses: goto-bus-stop/setup-zig@v2
+        with:
+          version: 0.16.0
+
+      - name: 安装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 全部实现包构建与验收
+        run: python verify/run_all.py
+
+      # ---- 机制 roster（T18）：工具面端到端 + 闸门**自身判据**的有牙自检 ----
+      # 为什么只放这两条：CI runner 无真盘、无 QEMU、且非 Windows ⇒
+      #   selftest_physdisk.ps1（PowerShell）、carrier_matrix.py / B0 的 qemu_ovmf.py（QEMU+ISO）
+      #   在 CI 上**不可跑**；按机制纪律「显式跳过 + 写明原因」记在 verify/GATE-ROSTER.md 的台账里
+      #   （不静默跳过，也不假装它们在 CI 里跑过）。
+      #   B6 的 verify/driver_e2e.py（需 QEMU + OVMF + 测试签名证书 + Windows 基座镜像）同理
+      #   **CI 不跑**；本地闸门用 --skip-drv 跳过时须在报告里写明原因（缺底座 = 脚本自身 rc=2 = 红）。
+      - name: 闸门判据自检（锚点判据有牙；零磁盘）
+        run: python tools/use_e2e.py --selftest-checks
+
+      - name: 工具面端到端（stfs_use 子命令面；含 --kill-n 档）
+        run: python tools/use_e2e.py

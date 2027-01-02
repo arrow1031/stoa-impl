@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "updated": "2026-11-19",
+  "owner": "verify",
+  "driver_sha_reference": "a5cfa59301bd39145c6a4c087441b6335d15b15cc4632820b8098946252f8a6b (491920 B, native)",
+  "warning_from_source_build": "最终 gate_all 必须从源码重建驱动（python windows-driver/drvbuild.py --all --sign-name \"NXFS Test Driver\"）；不许复用任何 artifacts 目录里的件 —— windows-driver/ 的源码已领先 .tools/drv-out。",
+  "rule": "gate_all 只对清单之外的新红判失败；清单内的红照旧打印、照旧显眼，但不算回归。清单每一条都必须写 why + clears_when；基线过期（登记了却不再红）⇒ 失败（防烂成许可清单）。",
+  "facts_2026_11_18": [
+    "ioctl E: => dev=7 part=1 ⇒ E: 不是我们的介质（是 disk#7 的空卷 size=0/ftype=Unknown）",
+    "我们的 disk#1 = 152043520 B/MBR/Online/Healthy，Get-Partition -DiskNumber 1 **有输出**（分区存在）",
+    "⇒ 病灶 = disk#1 的分区存在但没拿到盘符（派牌路径），不是卷信息应答、也不是 Windows 不认分区",
+    "夹具纪律：neg3 那类负对照 VHD 会在主测量前占用盘符（曾污染多轮读数）⇒ pos 阶段要记挂载清单并在主测量前只剩我们那块"
+  ],
+  "entries": {
+    "正对照：目录 \\ 列出宿主侧同款 5 项": {
+      "why": "挂载链未通 ⇒ 根目录不可枚举",
+      "clears_when": "disk#1 分区拿到盘符且 dir 能进"
+    },
+    "正对照：目录 \\d 列出宿主侧同款 0 项": {
+      "why": "挂载链未通",
+      "clears_when": "同上"
+    },
+    "正对照：目录 \\c 列出宿主侧同款 1 项": {
+      "why": "挂载链未通",
+      "clears_when": "同上"
+    },
+    "正对照：目录 \\lim 列出宿主侧同款 5 项": {
+      "why": "挂载链未通",
+      "clears_when": "同上"
+    },
+    "正对照：目录 \\cap 列出宿主侧同款 200 项": {
+      "why": "挂载链未通",
+      "clears_when": "同上"
+    },
+    "正对照：目录 \\s10 列出宿主侧同款 3 项": {
+      "why": "挂载链未通",
+      "clears_when": "同上"
+    },
+    "目标②：能通过盘符根枚举目录（资源管理器双击走同一条路径）": {
+      "why": "同上：没有盘符就无从 dir",
+      "clears_when": "disk#1 分区拿到盘符后 dir 能进"
+    },
+    "正对照：读 \\c\\g 成功": {
+      "why": "挂载链未通",
+      "clears_when": "同上"
+    },
+    "正对照：\\c\\g 内容 sha256 与宿主一致": {
+      "why": "挂载链未通",
+      "clears_when": "同上"
+    },
+    "正对照：\\c\\g 字节数 = 0": {
+      "why": "挂载链未通",
+      "clears_when": "同上"
+    },
+    "正对照：读 \\lim\\i1992 成功": {
+      "why": "挂载链未通",
+      "clears_when": "同上"
+    },
+    "正对照：\\lim\\i1992 内容 sha256 与宿主一致": {
+      "why": "挂载链未通",
+      "clears_when": "同上"
+    },
+    "正对照：\\lim\\i1992 字节数 = 1992": {
+      "why": "挂载链未通",
+      "clears_when": "同上"
+    },
+    "正对照：读 \\lim\\b100000 成功": {
+      "why": "挂载链未通",
+      "clears_when": "同上"
+    },
+    "正对照：\\lim\\b100000 内容 sha256 与宿主一致": {
+      "why": "挂载链未通",
+      "clears_when": "同上"
+    },
+    "正对照：\\lim\\b100000 字节数 = 130000": {
+      "why": "挂载链未通",
+      "clears_when": "同上"
+    },
+    "正对照：文件信息长度 = 130000": {
+      "why": "挂载链未通",
+      "clears_when": "同上"
+    },
+    "反例④：写文件被拒且 HRESULT=0x80070013（STATUS_MEDIA_WRITE_PROTECTED）": {
+      "why": "挂载链未通 ⇒ 写路径根本没到 FS",
+      "clears_when": "disk#1 分区拿到盘符后复测"
+    }
+  },
+  "change_log": [
+    {
+      "date": "2026-11-19",
+      "round": "r27（默认无 attach，件 3d565958）",
+      "removed_entries": [
+        "目标①：Get-Volume 里有卷报告 FileSystem=StFS",
+        "反例② BAD_SPDEV_MAGIC：如实报挂载失败（MountFail=1）",
+        "反例② BAD_SPDEV_MAGIC：卡点标记 = 第 5 步（总账解析）且前 4 步全绿",
+        "正对照：根目录/卷信息里出现卷标 StFS-USE-DISK"
+      ],
+      "why_removed": "这四条在 r27 实测不再红，按「基线过期 ⇒ 失败」必须删，否则清单会烂成许可清单。① 目标① Get-Volume 报 FileSystem=StFS —— 真进展（gv_stfs=1，clears_when 成立）。② 反例② BAD_SPDEV_MAGIC 两条 —— 该组 R11-27 全绿：坏 spdev 驱动收到广播恰好一次、Mounted=0、MountFail=1、LedgerParseRc 非 0、卡点第 5 步、零放生 I/O，即负对照有牙了。③ 卷标那条 —— 判据修好、不是产品修好：旧判据只读 ls 根的 out 与 queryvolinfo.vol_out，r27 两者皆空（vol_out 因 Open 返回 ERR 3 = ERROR_PATH_NOT_FOUND），而 gv_label 一直是 StFS-USE-DISK；改读 gv_label 后转绿，并加了 gv_label 缺失即判红的守卫。",
+      "not_registered": {
+        "count": 4,
+        "labels": [
+          "反例③：总账 STFSLDG1 被破坏 ⇒ 挂载如实失败（MountFail=1）",
+          "反例③：总账解析返回错误（LedgerParseRc≠0）",
+          "反例③：卡点标记 = 第 5 步（总账解析）且前 4 步全绿",
+          "反例③：绝不出现「挂上空目录」（Mounted=0）"
+        ],
+        "why": "判「未测」而不是产品缺陷：neg3.diag 与 pos.diag 的 Mounted/MountFail/MountCalls/StepTry/StepOk/DevCreateSeq 逐项相同（读的是跨阶段 latch），且当时为去蓝屏把磁盘签名改成 C1C2C3C4（等于换了一块盘）。修法：介质只坏总账、不动签名 + 判据加 freshness 戳 + 修好后自证会红；修好重跑之前不登记，免得把「没测」固化成「已知缺陷」。"
+      },
+      "added_checks": "新增【GUID 定位组】：根枚举 / 读文件（sha+字节数）/ 文件信息长度 / 写保护 HRESULT，与原来的 pos.dev（GLOBALROOT）那组并存、不替换；另加「量具：diag 键名全部可读」与「反例③ 本阶段有挂载增量」两条守卫。这是加测不是放宽：原有 18 条红线定性不变，照旧记「未测（路径指向错对象）」。"
+    }
+  ]
+}
